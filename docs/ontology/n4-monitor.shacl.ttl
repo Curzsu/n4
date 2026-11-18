@@ -1,0 +1,92 @@
+@prefix n4: <https://example.org/n4-monitor/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+n4:ConfiguredEntityShape a sh:NodeShape ;
+    sh:targetClass n4:DeploymentNode, n4:Device, n4:DeviceTemplate, n4:Point,
+        n4:PointTemplate, n4:AlarmPolicy, n4:TriggerCondition ;
+    sh:property [ sh:path n4:sourceTable ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:sourceRecordKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:snapshotId ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+n4:DeploymentNodeShape a sh:NodeShape ;
+    sh:targetClass n4:DeploymentNode ;
+    sh:property [ sh:path n4:parentDeploymentNode ; sh:class n4:DeploymentNode ; sh:maxCount 1 ] ;
+    sh:sparql [
+        sh:message "A deployment node cannot be one of its own ancestors." ;
+        sh:select """
+            PREFIX n4: <https://example.org/n4-monitor/ontology#>
+            SELECT $this WHERE { $this n4:parentDeploymentNode+ $this . }
+        """
+    ] .
+
+n4:DeviceShape a sh:NodeShape ;
+    sh:targetClass n4:Device ;
+    sh:property [ sh:path n4:deployedIn ; sh:class n4:DeploymentNode ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:usesDeviceTemplate ; sh:class n4:DeviceTemplate ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:hasPoint ; sh:class n4:Point ] .
+
+n4:PointShape a sh:NodeShape ;
+    sh:targetClass n4:Point ;
+    sh:property [
+        sh:path [ sh:inversePath n4:hasPoint ] ;
+        sh:class n4:Device ; sh:minCount 1 ; sh:maxCount 1
+    ] ;
+    sh:property [ sh:path n4:usesPointTemplate ; sh:class n4:PointTemplate ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:usesPolicy ; sh:class n4:AlarmPolicy ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:mqttPath ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:pointType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:unit ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path n4:pointType ; sh:hasValue "numeric" ] ;
+          sh:property [ sh:path n4:usesPolicy ; sh:class n4:NumericAlarmPolicy ] ]
+        [ sh:property [ sh:path n4:pointType ; sh:hasValue "enum" ] ;
+          sh:property [ sh:path n4:usesPolicy ; sh:class n4:EnumAlarmPolicy ] ]
+    ) .
+
+n4:AlarmPolicyShape a sh:NodeShape ;
+    sh:targetClass n4:AlarmPolicy ;
+    sh:xone ( [ sh:class n4:NumericAlarmPolicy ] [ sh:class n4:EnumAlarmPolicy ] ) .
+
+n4:NumericAlarmPolicyShape a sh:NodeShape ;
+    sh:targetClass n4:NumericAlarmPolicy ;
+    sh:property [ sh:path n4:hasTriggerCondition ; sh:class n4:NumericTriggerCondition ; sh:maxCount 4 ] .
+
+n4:EnumAlarmPolicyShape a sh:NodeShape ;
+    sh:targetClass n4:EnumAlarmPolicy ;
+    sh:property [ sh:path n4:hasTriggerCondition ; sh:class n4:EnumTriggerCondition ; sh:minCount 1 ] .
+
+n4:TriggerConditionShape a sh:NodeShape ;
+    sh:targetClass n4:TriggerCondition ;
+    sh:xone ( [ sh:class n4:NumericTriggerCondition ] [ sh:class n4:EnumTriggerCondition ] ) ;
+    sh:property [
+        sh:path [ sh:inversePath n4:hasTriggerCondition ] ;
+        sh:class n4:AlarmPolicy ; sh:minCount 1 ; sh:maxCount 1
+    ] ;
+    sh:property [ sh:path n4:severity ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+n4:NumericConditionShape a sh:NodeShape ;
+    sh:targetClass n4:NumericTriggerCondition ;
+    sh:property [ sh:path n4:thresholdLevel ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:thresholdValue ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:comparisonOperator ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:priorityRank ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path n4:thresholdLevel ; sh:hasValue "high_high" ] ;
+          sh:property [ sh:path n4:comparisonOperator ; sh:hasValue ">=" ] ;
+          sh:property [ sh:path n4:priorityRank ; sh:hasValue 1 ] ]
+        [ sh:property [ sh:path n4:thresholdLevel ; sh:hasValue "high" ] ;
+          sh:property [ sh:path n4:comparisonOperator ; sh:hasValue ">=" ] ;
+          sh:property [ sh:path n4:priorityRank ; sh:hasValue 2 ] ]
+        [ sh:property [ sh:path n4:thresholdLevel ; sh:hasValue "low_low" ] ;
+          sh:property [ sh:path n4:comparisonOperator ; sh:hasValue "<=" ] ;
+          sh:property [ sh:path n4:priorityRank ; sh:hasValue 3 ] ]
+        [ sh:property [ sh:path n4:thresholdLevel ; sh:hasValue "low" ] ;
+          sh:property [ sh:path n4:comparisonOperator ; sh:hasValue "<=" ] ;
+          sh:property [ sh:path n4:priorityRank ; sh:hasValue 4 ] ]
+    ) .
+
+n4:EnumConditionShape a sh:NodeShape ;
+    sh:targetClass n4:EnumTriggerCondition ;
+    sh:property [ sh:path n4:enumValue ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path n4:enumMeaning ; sh:datatype xsd:string ; sh:maxCount 1 ] .

@@ -1,0 +1,148 @@
+@prefix n4: <https://example.org/n4-monitor/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/n4-monitor/ontology> a owl:Ontology ;
+    rdfs:label "N4 Monitor equipment monitoring ontology"@en ;
+    rdfs:comment "Domain model for deployed assets, points, and alarm configuration in a frozen snapshot."@en ;
+    owl:versionInfo "0.1.0" .
+
+n4:ConfiguredEntity a owl:Class ;
+    rdfs:label "Configured entity"@en .
+
+n4:DeploymentNode a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    rdfs:label "Deployment node"@en ;
+    rdfs:comment "A node in the deployment hierarchy."@en .
+
+n4:Device a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    rdfs:label "Device"@en .
+
+n4:DeviceTemplate a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    rdfs:label "Device template"@en .
+
+n4:Point a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    rdfs:label "Monitoring point"@en .
+
+n4:PointTemplate a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    rdfs:label "Point template"@en .
+
+n4:AlarmPolicy a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    owl:disjointUnionOf (n4:NumericAlarmPolicy n4:EnumAlarmPolicy) ;
+    rdfs:label "Alarm policy"@en .
+
+n4:NumericAlarmPolicy a owl:Class ;
+    rdfs:subClassOf n4:AlarmPolicy ;
+    rdfs:label "Numeric alarm policy"@en .
+
+n4:EnumAlarmPolicy a owl:Class ;
+    rdfs:subClassOf n4:AlarmPolicy ;
+    rdfs:label "Enumeration alarm policy"@en .
+
+n4:TriggerCondition a owl:Class ;
+    rdfs:subClassOf n4:ConfiguredEntity ;
+    owl:disjointUnionOf (n4:NumericTriggerCondition n4:EnumTriggerCondition) ;
+    rdfs:label "Trigger condition"@en ;
+    rdfs:comment "A configured threshold or enumeration match, with optional alarm severity."@en .
+
+n4:NumericTriggerCondition a owl:Class ;
+    rdfs:subClassOf n4:TriggerCondition ;
+    rdfs:label "Numeric trigger condition"@en .
+
+n4:EnumTriggerCondition a owl:Class ;
+    rdfs:subClassOf n4:TriggerCondition ;
+    rdfs:label "Enumeration trigger condition"@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members (n4:DeploymentNode n4:Device n4:DeviceTemplate n4:Point
+                 n4:PointTemplate n4:AlarmPolicy n4:TriggerCondition) .
+
+n4:parentDeploymentNode a owl:ObjectProperty ;
+    rdfs:domain n4:DeploymentNode ;
+    rdfs:range n4:DeploymentNode ;
+    rdfs:comment "The immediate parent in the deployment hierarchy."@en .
+
+n4:deployedIn a owl:ObjectProperty ;
+    rdfs:domain n4:Device ;
+    rdfs:range n4:DeploymentNode .
+
+n4:hasPoint a owl:ObjectProperty ;
+    rdfs:domain n4:Device ;
+    rdfs:range n4:Point .
+
+n4:usesDeviceTemplate a owl:ObjectProperty ;
+    rdfs:domain n4:Device ;
+    rdfs:range n4:DeviceTemplate .
+
+n4:usesPointTemplate a owl:ObjectProperty ;
+    rdfs:domain n4:Point ;
+    rdfs:range n4:PointTemplate .
+
+n4:usesPolicy a owl:ObjectProperty ;
+    rdfs:domain n4:Point ;
+    rdfs:range n4:AlarmPolicy .
+
+n4:hasTriggerCondition a owl:ObjectProperty ;
+    rdfs:domain n4:AlarmPolicy ;
+    rdfs:range n4:TriggerCondition .
+
+n4:sourceTable a owl:DatatypeProperty ;
+    rdfs:domain n4:ConfiguredEntity ;
+    rdfs:range xsd:string .
+
+n4:sourceRecordKey a owl:DatatypeProperty ;
+    rdfs:domain n4:ConfiguredEntity ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The source primary key or the rule-group business key."@en .
+
+n4:snapshotId a owl:DatatypeProperty ;
+    rdfs:domain n4:ConfiguredEntity ;
+    rdfs:range xsd:string .
+
+n4:mqttPath a owl:DatatypeProperty ;
+    rdfs:domain n4:Point ;
+    rdfs:range xsd:string .
+
+n4:pointType a owl:DatatypeProperty ;
+    rdfs:domain n4:Point ;
+    rdfs:range xsd:string .
+
+n4:unit a owl:DatatypeProperty ;
+    rdfs:domain n4:Point ;
+    rdfs:range xsd:string .
+
+n4:thresholdLevel a owl:DatatypeProperty ;
+    rdfs:domain n4:NumericTriggerCondition ;
+    rdfs:range xsd:string .
+
+n4:thresholdValue a owl:DatatypeProperty ;
+    rdfs:domain n4:NumericTriggerCondition ;
+    rdfs:range xsd:decimal .
+
+n4:comparisonOperator a owl:DatatypeProperty ;
+    rdfs:domain n4:NumericTriggerCondition ;
+    rdfs:range xsd:string .
+
+n4:priorityRank a owl:DatatypeProperty ;
+    rdfs:domain n4:NumericTriggerCondition ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Lower ranks are evaluated first."@en .
+
+n4:enumValue a owl:DatatypeProperty ;
+    rdfs:domain n4:EnumTriggerCondition ;
+    rdfs:range xsd:string .
+
+n4:enumMeaning a owl:DatatypeProperty ;
+    rdfs:domain n4:EnumTriggerCondition ;
+    rdfs:range xsd:string .
+
+n4:severity a owl:DatatypeProperty ;
+    rdfs:domain n4:TriggerCondition ;
+    rdfs:range xsd:string .
