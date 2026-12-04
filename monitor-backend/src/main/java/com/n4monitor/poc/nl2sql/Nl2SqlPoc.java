@@ -56,7 +56,7 @@ public final class Nl2SqlPoc {
                     throw new IllegalArgumentException("TopK must be between 1 and the number of ontology terms");
                 }
                 var model = new OpenAiClient(environment, json, chatDelayMs(environment, args));
-                var search = HybridSearch.load(List.copyOf(ontology.terms.values()), model, json,
+                var search = HybridSearch.load(ontology, model, json,
                         DIRECTORY.resolve("term-embeddings-cache.json"));
                 var context = new PocContext(ontology, schema, graph.graph(), json);
                 if (args[0].equals("query")) {

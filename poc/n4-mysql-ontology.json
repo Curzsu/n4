@@ -46,12 +46,18 @@
         "system_deployment",
         "nav_node",
         "cabin_group",
-        "location_node"
+        "location_node",
+        "部署节点",
+        "导航节点",
+        "三级部署节点",
+        "挂载节点",
+        "系统部署节点"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_system_deployment_levels"
-      ]
+      ],
+      "name_zh": "部署节点"
     },
     {
       "id": "term_deployment_level",
@@ -61,12 +67,17 @@
       "scope": "Navigation hierarchy classification in system_deployment",
       "aliases": [
         "node_level",
-        "hierarchy_depth"
+        "hierarchy_depth",
+        "部署层级",
+        "节点层级",
+        "树层级",
+        "导航层级"
       ],
       "evidence": [
         "ev_system_deployment_levels",
         "ev_device_mounting_levels"
-      ]
+      ],
+      "name_zh": "部署层级"
     },
     {
       "id": "term_device_template",
@@ -77,13 +88,18 @@
       "aliases": [
         "device_tmpl",
         "equipment_model",
-        "device_blueprint"
+        "device_blueprint",
+        "设备模板",
+        "设备模版",
+        "设备型号模板",
+        "机型模板"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_device_template_types",
         "ev_template_instantiation"
-      ]
+      ],
+      "name_zh": "设备模板"
     },
     {
       "id": "term_device_type",
@@ -93,11 +109,16 @@
       "scope": "18 standardized equipment categories in active device_template records",
       "aliases": [
         "equipment_category",
-        "device_category"
+        "device_category",
+        "设备类型",
+        "设备类别",
+        "设备分类",
+        "设备种类"
       ],
       "evidence": [
         "ev_device_template_types"
-      ]
+      ],
+      "name_zh": "设备类型"
     },
     {
       "id": "term_manufacturer",
@@ -107,11 +128,16 @@
       "scope": "Vendor dimension on active device_template records",
       "aliases": [
         "vendor",
-        "equipment_vendor"
+        "equipment_vendor",
+        "制造商",
+        "生产厂家",
+        "设备厂商",
+        "供应商"
       ],
       "evidence": [
         "ev_device_template_types"
-      ]
+      ],
+      "name_zh": "制造商"
     },
     {
       "id": "term_deployed_device",
@@ -122,14 +148,20 @@
       "aliases": [
         "device_deployment",
         "equipment_instance",
-        "asset"
+        "asset",
+        "部署设备",
+        "设备实例",
+        "设备部署",
+        "挂载设备",
+        "现场设备"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_device_mounting_levels",
         "ev_unmounted_devices",
         "ev_device_optional_fields"
-      ]
+      ],
+      "name_zh": "部署设备"
     },
     {
       "id": "term_point_template",
@@ -139,12 +171,18 @@
       "scope": "Active point templates belonging to active device templates",
       "aliases": [
         "point_tmpl",
-        "template_point"
+        "template_point",
+        "点位模板",
+        "测点模板",
+        "点位模版",
+        "测点模版",
+        "点位定义"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_point_template_orphans"
-      ]
+      ],
+      "name_zh": "点位模板"
     },
     {
       "id": "term_monitoring_point",
@@ -155,12 +193,18 @@
       "aliases": [
         "point_deployment",
         "telemetry_point",
-        "sensor_channel"
+        "sensor_channel",
+        "监测点",
+        "测点",
+        "监控点",
+        "实例测点",
+        "遥测点"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_point_deployment_types_units"
-      ]
+      ],
+      "name_zh": "监测点"
     },
     {
       "id": "term_point_type",
@@ -170,12 +214,18 @@
       "scope": "Point classification across point_template and point_deployment",
       "aliases": [
         "point_value_type",
-        "signal_type"
+        "signal_type",
+        "测点类型",
+        "点位类型",
+        "遥测类型",
+        "数值点",
+        "枚举测点"
       ],
       "evidence": [
         "ev_point_deployment_types_units",
         "ev_point_template_orphans"
-      ]
+      ],
+      "name_zh": "测点类型"
     },
     {
       "id": "term_measurement_unit",
@@ -185,12 +235,17 @@
       "scope": "17 populated engineering units on active points that specify a unit",
       "aliases": [
         "unit",
-        "engineering_unit"
+        "engineering_unit",
+        "计量单位",
+        "测量单位",
+        "工程单位",
+        "点位单位"
       ],
       "evidence": [
         "ev_point_deployment_types_units",
         "ev_point_units_distinct"
-      ]
+      ],
+      "name_zh": "计量单位"
     },
     {
       "id": "term_mqtt_address",
@@ -201,11 +256,16 @@
       "aliases": [
         "n4_address",
         "mqtt_topic",
-        "mqtt_path"
+        "mqtt_path",
+        "MQTT 主题地址",
+        "消息主题路径",
+        "MQTT 话题",
+        "点位通信地址"
       ],
       "evidence": [
         "ev_address_namespace_split"
-      ]
+      ],
+      "name_zh": "MQTT 主题地址"
     },
     {
       "id": "term_niagara_slot_path",
@@ -216,11 +276,16 @@
       "aliases": [
         "all_path",
         "slot_path",
-        "driver_path"
+        "driver_path",
+        "Niagara 槽路径",
+        "驱动槽位路径",
+        "Niagara 驱动路径",
+        "槽位路径"
       ],
       "evidence": [
         "ev_address_namespace_split"
-      ]
+      ],
+      "name_zh": "Niagara 槽路径"
     },
     {
       "id": "term_poll_frequency",
@@ -230,11 +295,16 @@
       "scope": "Collection cadence across Modbus-addressed monitoring points",
       "aliases": [
         "polling_rate",
-        "collection_frequency"
+        "collection_frequency",
+        "轮询频率",
+        "采集频率",
+        "轮询周期",
+        "采集节奏"
       ],
       "evidence": [
         "ev_modbus_polling_config"
-      ]
+      ],
+      "name_zh": "轮询频率"
     },
     {
       "id": "term_alarm_policy",
@@ -244,13 +314,18 @@
       "scope": "Active alarm policy catalog across alarm_rule_numeric and alarm_rule_enum",
       "aliases": [
         "alarm_rule_policy",
-        "alert_policy"
+        "alert_policy",
+        "告警策略",
+        "报警策略",
+        "告警规则",
+        "告警配置"
       ],
       "evidence": [
         "ev_alarm_code_equivalence_and_override",
         "ev_numeric_rule_quality",
         "ev_enum_rule_grouping"
-      ]
+      ],
+      "name_zh": "告警策略"
     },
     {
       "id": "term_numeric_alarm_policy",
@@ -260,12 +335,18 @@
       "scope": "108 active numeric alarm policies in alarm_rule_numeric",
       "aliases": [
         "alarm_rule_numeric",
-        "numeric_threshold_rule"
+        "numeric_threshold_rule",
+        "数值告警规则",
+        "数值告警策略",
+        "阈值规则",
+        "阈值告警",
+        "阈值型告警"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_numeric_rule_quality"
-      ]
+      ],
+      "name_zh": "数值告警规则"
     },
     {
       "id": "term_enum_alarm_policy",
@@ -275,12 +356,19 @@
       "scope": "428 active enum policy groups across 892 state rows in alarm_rule_enum",
       "aliases": [
         "alarm_rule_enum",
-        "boolean_enum_rule"
+        "boolean_enum_rule",
+        "枚举告警规则",
+        "枚举告警策略",
+        "通信枚举策略",
+        "设备级通信枚举策略",
+        "通信状态规则",
+        "离散状态告警"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_enum_rule_grouping"
-      ]
+      ],
+      "name_zh": "枚举告警规则"
     },
     {
       "id": "term_alarm_policy_ref",
@@ -290,12 +378,17 @@
       "scope": "Foreign reference key connecting assets/points to alarm policies",
       "aliases": [
         "alarm_code",
-        "policy_code"
+        "policy_code",
+        "告警策略引用码",
+        "规则引用代码",
+        "告警规则绑定码",
+        "告警策略编号"
       ],
       "evidence": [
         "ev_alarm_code_equivalence_and_override",
         "ev_device_alarm_code_usage"
-      ]
+      ],
+      "name_zh": "告警策略引用码"
     },
     {
       "id": "term_alarm_policy_name",
@@ -305,12 +398,17 @@
       "scope": "Business key of numeric rules and grouped enum rules",
       "aliases": [
         "alarm_name",
-        "rule_name"
+        "rule_name",
+        "告警策略名称",
+        "告警规则名称",
+        "规则名称",
+        "策略名称"
       ],
       "evidence": [
         "ev_alarm_code_equivalence_and_override",
         "ev_enum_rule_grouping"
-      ]
+      ],
+      "name_zh": "告警策略名称"
     },
     {
       "id": "term_alarm_severity",
@@ -320,12 +418,17 @@
       "scope": "Severity classifications in alarm_rule_numeric and alarm_rule_enum",
       "aliases": [
         "severity",
-        "alarm_level"
+        "alarm_level",
+        "告警严重等级",
+        "报警级别",
+        "告警等级",
+        "严重程度"
       ],
       "evidence": [
         "ev_numeric_rule_quality",
         "ev_enum_rule_grouping"
-      ]
+      ],
+      "name_zh": "告警严重等级"
     },
     {
       "id": "term_deployed_device_count",
@@ -335,12 +438,17 @@
       "scope": "Asset inventory counting across device_deployment",
       "aliases": [
         "device_count",
-        "asset_count"
+        "asset_count",
+        "部署设备数量",
+        "设备实例数",
+        "有效设备数",
+        "设备数量"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_device_mounting_levels"
-      ]
+      ],
+      "name_zh": "部署设备数量"
     },
     {
       "id": "term_monitoring_point_count",
@@ -350,12 +458,17 @@
       "scope": "Telemetry scale metric across point_deployment",
       "aliases": [
         "point_count",
-        "channel_count"
+        "channel_count",
+        "测点数量",
+        "有效测点数",
+        "点位数量",
+        "监测点数"
       ],
       "evidence": [
         "ev_table_scope_counts",
         "ev_point_deployment_types_units"
-      ]
+      ],
+      "name_zh": "测点数量"
     },
     {
       "id": "term_template_instantiation_count",
@@ -365,11 +478,16 @@
       "scope": "Template reuse and coverage analysis",
       "aliases": [
         "template_usage_count",
-        "instantiated_devices"
+        "instantiated_devices",
+        "模板实例化数量",
+        "模板实例数",
+        "设备模板使用次数",
+        "模板部署实例数"
       ],
       "evidence": [
         "ev_template_instantiation"
-      ]
+      ],
+      "name_zh": "模板实例化数量"
     },
     {
       "id": "term_alarm_coverage_rate",
@@ -379,12 +497,17 @@
       "scope": "Alarm rule configuration coverage across point_deployment",
       "aliases": [
         "alarm_binding_rate",
-        "monitored_point_ratio"
+        "monitored_point_ratio",
+        "告警覆盖率",
+        "测点告警覆盖率",
+        "告警绑定占比",
+        "告警绑定率"
       ],
       "evidence": [
         "ev_alarm_code_equivalence_and_override",
         "ev_point_deployment_types_units"
-      ]
+      ],
+      "name_zh": "告警覆盖率"
     }
   ],
   "mappings": [

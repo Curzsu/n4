@@ -23,10 +23,11 @@ final class HybridSearch {
     private static final double K1 = 1.2;
     private static final double B = 0.75;
     private static final double RRF_K = 60.0;
+    private static final int METRIC_TOP_K = 2;
 
     record Cache(String fingerprint, List<double[]> vectors) { }
 
-    private record Document(Ontology.Term term, Map<String, Integer> frequency, int length) { }
+    private record Document(Ontology.Term term, Map<String, Integer> frequency, int length, boolean mapped) { }
 
     private record Score(int index, double score) { }
 
@@ -35,10 +36,10 @@ final class HybridSearch {
     private final double averageLength;
     private final List<double[]> vectors;
 
-    HybridSearch(List<Ontology.Term> terms, List<double[]> vectors) {
+    HybridSearch(List<Ontology.Term> terms, List<double[]> vectors, Set<String> mappedTerms) {
         this.documents = terms.stream().map(term -> {
             List<String> words = tokenize(term.document());
-            return new Document(term, frequency(words), words.size());
+            return new Document(term, frequency(words), words.size(), mappedTerms.contains(term.id()));
         }).toList();
         for (Document document : documents) {
             document.frequency().keySet().forEach(word -> documentFrequency.merge(word, 1, Integer::sum));
@@ -47,8 +48,11 @@ final class HybridSearch {
         this.vectors = checked(vectors, terms.size());
     }
 
-    static HybridSearch load(List<Ontology.Term> terms, OpenAiClient client, ObjectMapper json, Path cachePath)
+    static HybridSearch load(Ontology ontology, OpenAiClient client, ObjectMapper json, Path cachePath)
             throws IOException, InterruptedException {
+        List<Ontology.Term> terms = List.copyOf(ontology.terms.values());
+        Set<String> mappedTerms = ontology.mappings.values().stream()
+                .map(Ontology.Mapping::term).collect(java.util.stream.Collectors.toSet());
         List<String> input = terms.stream().map(Ontology.Term::document).toList();
         String fingerprint = fingerprint(json.writeValueAsString(List.of(client.embeddingIdentity(),
                 terms.stream().map(Ontology.Term::id).toList(), input)));
@@ -56,14 +60,14 @@ final class HybridSearch {
             try {
                 Cache cache = json.readValue(cachePath.toFile(), Cache.class);
                 if (fingerprint.equals(cache.fingerprint())) {
-                    return new HybridSearch(terms, cache.vectors());
+                    return new HybridSearch(terms, cache.vectors(), mappedTerms);
                 }
             } catch (IOException | IllegalArgumentException invalid) {
                 System.err.println("Ignoring invalid term embedding cache");
             }
         }
         List<double[]> vectors = client.embeddings(input);
-        HybridSearch search = new HybridSearch(terms, vectors);
+        HybridSearch search = new HybridSearch(terms, vectors, mappedTerms);
         PocFiles.writeJson(json, cachePath, new Cache(fingerprint, vectors));
         return search;
     }
@@ -86,20 +90,28 @@ final class HybridSearch {
             }
             semantic.add(new Score(index, cosine(vector, vectors.get(index))));
         }
-        int candidateTopK = Math.min(documents.size(), finalTopK * 2);
-        Map<Integer, Double> fused = new HashMap<>();
-        fuse(lexical, candidateTopK, fused);
-        fuse(semantic, candidateTopK, fused);
-        return fused.entrySet().stream().sorted(Map.Entry.<Integer, Double>comparingByValue().reversed()
-                .thenComparing(entry -> documents.get(entry.getKey()).term().id()))
-                .limit(finalTopK).map(entry -> documents.get(entry.getKey()).term()).toList();
+        List<Ontology.Term> result = new ArrayList<>(rank(lexical, semantic, finalTopK, true));
+        result.addAll(rank(lexical, semantic, METRIC_TOP_K, false));
+        return List.copyOf(result);
     }
 
-    private void fuse(List<Score> scores, int limit, Map<Integer, Double> fused) {
-        scores.sort(Comparator.comparingDouble(Score::score).reversed()
-                .thenComparing(score -> documents.get(score.index()).term().id()));
-        for (int index = 0; index < Math.min(limit, scores.size()); index++) {
-            fused.merge(scores.get(index).index(), 1.0 / (RRF_K + index + 1), Double::sum);
+    private List<Ontology.Term> rank(List<Score> lexical, List<Score> semantic, int topK, boolean mapped) {
+        int candidateTopK = Math.min(documents.size(), topK * 2);
+        Map<Integer, Double> fused = new HashMap<>();
+        fuse(lexical, candidateTopK, mapped, fused);
+        fuse(semantic, candidateTopK, mapped, fused);
+        return fused.entrySet().stream().sorted(Map.Entry.<Integer, Double>comparingByValue().reversed()
+                .thenComparing(entry -> documents.get(entry.getKey()).term().id()))
+                .limit(topK).map(entry -> documents.get(entry.getKey()).term()).toList();
+    }
+
+    private void fuse(List<Score> scores, int limit, boolean mapped, Map<Integer, Double> fused) {
+        var ranked = scores.stream().filter(score -> documents.get(score.index()).mapped() == mapped)
+                .sorted(Comparator.comparingDouble(Score::score).reversed()
+                        .thenComparing(score -> documents.get(score.index()).term().id()))
+                .limit(limit).toList();
+        for (int index = 0; index < ranked.size(); index++) {
+            fused.merge(ranked.get(index).index(), 1.0 / (RRF_K + index + 1), Double::sum);
         }
     }
 
@@ -121,6 +133,9 @@ final class HybridSearch {
         var words = WORDS.matcher(text.toLowerCase(Locale.ROOT));
         while (words.find()) {
             String word = words.group();
+            if (word.equals("id")) {
+                continue;
+            }
             int[] points = word.codePoints().toArray();
             if (Character.UnicodeScript.of(points[0]) != Character.UnicodeScript.HAN || points.length == 1) {
                 tokens.add(word);

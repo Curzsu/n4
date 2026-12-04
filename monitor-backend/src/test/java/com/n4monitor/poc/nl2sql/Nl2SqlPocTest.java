@@ -106,12 +106,25 @@ class Nl2SqlPocTest {
 
     @Test
     void fusesLexicalAndVectorRanksAfterTokenizingHanBigrams() {
-        assertThat(HybridSearch.tokenize("\u90e8\u7f72\u8282\u70b9 MQTT_TOPIC"))
+        assertThat(HybridSearch.tokenize("\u90e8\u7f72\u8282\u70b9 MQTT_TOPIC ID id"))
                 .containsExactly("\u90e8\u7f72", "\u7f72\u8282", "\u8282\u70b9", "mqtt", "topic");
         var temperature = new Ontology.Term("temperature", "Temperature", List.of("sensor"), "Temperature reading", "point");
         var voltage = new Ontology.Term("voltage", "Voltage", List.of("modbus"), "Voltage reading", "point");
-        var search = new HybridSearch(List.of(temperature, voltage), List.of(new double[]{0, 1}, new double[]{1, 0}));
+        var search = new HybridSearch(List.of(temperature, voltage), List.of(new double[]{0, 1}, new double[]{1, 0}),
+                Set.of(temperature.id(), voltage.id()));
         assertThat(search.recall("voltage MODBUS", new double[]{1, 0}, 1)).containsExactly(voltage);
+    }
+
+    @Test
+    void unmappedTermsHaveAnIndependentTwoTermBudget() {
+        var terms = java.util.stream.IntStream.range(0, 8)
+                .mapToObj(index -> new Ontology.Term("term_" + index, "Device count", List.of(), "Total", "Catalog"))
+                .toList();
+        var vectors = terms.stream().map(term -> new double[]{1, 0}).toList();
+        var search = new HybridSearch(terms, vectors, Set.of("term_5", "term_6", "term_7"));
+
+        assertThat(search.recall("Device count", new double[]{1, 0}, 3))
+                .extracting(Ontology.Term::id).containsExactly("term_5", "term_6", "term_7", "term_0", "term_1");
     }
 
     @Test

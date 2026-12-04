@@ -1,0 +1,377 @@
+{
+  "top_k" : 3,
+  "embedding_model" : "bge-m3:latest",
+  "minimum_expected_bridge_cases" : 2,
+  "expected_bridge_cases" : 1,
+  "cases" : [ {
+    "question_id" : "Q10",
+    "expected_tables" : [ "device_deployment", "system_deployment", "point_deployment" ],
+    "retrieved_terms" : [ "term_deployed_device", "term_deployment_node", "term_monitoring_point", "term_deployed_device_count", "term_monitoring_point_count" ],
+    "seed_tables" : [ "device_deployment", "system_deployment", "point_deployment" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "system_deployment",
+      "edges" : [ {
+        "relationId" : "rel_node_contains_device",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "nav_node_id",
+        "rightTable" : "system_deployment",
+        "rightColumn" : "node_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "point_deployment",
+      "edges" : [ {
+        "relationId" : "rel_device_has_point",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "device_deploy_id",
+        "rightTable" : "device_deployment",
+        "rightColumn" : "device_deploy_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : true
+  }, {
+    "question_id" : "Q11",
+    "expected_tables" : [ "device_deployment", "system_deployment", "device_template" ],
+    "retrieved_terms" : [ "term_device_type", "term_deployed_device", "term_deployment_node", "term_deployed_device_count", "term_template_instantiation_count" ],
+    "seed_tables" : [ "device_template", "device_deployment", "system_deployment" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_device_instantiates_template",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "system_deployment",
+      "edges" : [ {
+        "relationId" : "rel_device_instantiates_template",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_node_contains_device",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "nav_node_id",
+        "rightTable" : "system_deployment",
+        "rightColumn" : "node_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : true
+  }, {
+    "question_id" : "Q12",
+    "expected_tables" : [ "device_deployment", "system_deployment", "point_deployment", "alarm_rule_numeric" ],
+    "retrieved_terms" : [ "term_numeric_alarm_policy", "term_alarm_policy_ref", "term_enum_alarm_policy", "term_alarm_coverage_rate", "term_monitoring_point_count" ],
+    "seed_tables" : [ "alarm_rule_numeric", "point_deployment", "device_deployment", "alarm_rule_enum" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "point_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_device_has_point",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "device_deploy_id",
+        "rightTable" : "device_deployment",
+        "rightColumn" : "device_deploy_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "alarm_rule_enum",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ "system_deployment" ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : false
+  }, {
+    "question_id" : "Q13",
+    "expected_tables" : [ "device_deployment", "system_deployment", "alarm_rule_enum" ],
+    "retrieved_terms" : [ "term_enum_alarm_policy", "term_deployed_device", "term_deployment_node", "term_deployed_device_count", "term_alarm_coverage_rate" ],
+    "seed_tables" : [ "alarm_rule_enum", "device_deployment", "system_deployment" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "system_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_node_contains_device",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "nav_node_id",
+        "rightTable" : "system_deployment",
+        "rightColumn" : "node_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : true
+  }, {
+    "question_id" : "Q14",
+    "expected_tables" : [ "device_deployment", "device_template", "point_deployment" ],
+    "retrieved_terms" : [ "term_device_template", "term_point_template", "term_monitoring_point", "term_template_instantiation_count", "term_deployed_device_count" ],
+    "seed_tables" : [ "device_template", "point_template", "point_deployment" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "point_template",
+      "edges" : [ {
+        "relationId" : "rel_dev_tmpl_has_pt_tmpl",
+        "leftTable" : "point_template",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "point_deployment",
+      "edges" : [ {
+        "relationId" : "rel_dev_tmpl_has_pt_tmpl",
+        "leftTable" : "point_template",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_point_instantiates_template",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "point_tmpl_id",
+        "rightTable" : "point_template",
+        "rightColumn" : "point_tmpl_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ "device_deployment" ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : false
+  }, {
+    "question_id" : "Q15",
+    "expected_tables" : [ "device_deployment", "device_template", "point_deployment", "alarm_rule_numeric" ],
+    "retrieved_terms" : [ "term_numeric_alarm_policy", "term_alarm_policy_ref", "term_enum_alarm_policy", "term_template_instantiation_count", "term_deployed_device_count" ],
+    "seed_tables" : [ "alarm_rule_numeric", "point_deployment", "device_deployment", "alarm_rule_enum" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "point_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_device_has_point",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "device_deploy_id",
+        "rightTable" : "device_deployment",
+        "rightColumn" : "device_deploy_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "alarm_rule_enum",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ "device_template" ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : false
+  }, {
+    "question_id" : "Q16",
+    "expected_tables" : [ "device_deployment", "system_deployment", "device_template", "point_template" ],
+    "retrieved_terms" : [ "term_point_template", "term_deployed_device", "term_deployment_node", "term_deployed_device_count", "term_template_instantiation_count" ],
+    "seed_tables" : [ "point_template", "device_deployment", "system_deployment" ],
+    "graph_added_tables" : [ "device_template" ],
+    "graph_path" : [ {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_dev_tmpl_has_pt_tmpl",
+        "leftTable" : "point_template",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_device_instantiates_template",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "system_deployment",
+      "edges" : [ {
+        "relationId" : "rel_dev_tmpl_has_pt_tmpl",
+        "leftTable" : "point_template",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_device_instantiates_template",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_node_contains_device",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "nav_node_id",
+        "rightTable" : "system_deployment",
+        "rightColumn" : "node_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ "device_template" ],
+    "full_coverage" : true
+  }, {
+    "question_id" : "Q17",
+    "expected_tables" : [ "device_deployment", "device_template", "alarm_rule_enum" ],
+    "retrieved_terms" : [ "term_enum_alarm_policy", "term_deployed_device", "term_device_template", "term_deployed_device_count", "term_template_instantiation_count" ],
+    "seed_tables" : [ "alarm_rule_enum", "device_deployment", "device_template" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "device_deployment",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "device_template",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_enum",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      }, {
+        "relationId" : "rel_device_instantiates_template",
+        "leftTable" : "device_deployment",
+        "leftColumn" : "device_tmpl_id",
+        "rightTable" : "device_template",
+        "rightColumn" : "device_tmpl_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : true
+  }, {
+    "question_id" : "Q18",
+    "expected_tables" : [ "point_deployment", "point_template", "alarm_rule_numeric" ],
+    "retrieved_terms" : [ "term_monitoring_point", "term_numeric_alarm_policy", "term_point_template", "term_monitoring_point_count", "term_template_instantiation_count" ],
+    "seed_tables" : [ "point_deployment", "alarm_rule_numeric", "point_template" ],
+    "graph_added_tables" : [ ],
+    "graph_path" : [ {
+      "target" : "alarm_rule_numeric",
+      "edges" : [ {
+        "relationId" : "rel_alarm_code_equiv_name",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "alarm_code",
+        "rightTable" : "alarm_rule_numeric",
+        "rightColumn" : "alarm_name",
+        "operator" : "="
+      } ]
+    }, {
+      "target" : "point_template",
+      "edges" : [ {
+        "relationId" : "rel_point_instantiates_template",
+        "leftTable" : "point_deployment",
+        "leftColumn" : "point_tmpl_id",
+        "rightTable" : "point_template",
+        "rightColumn" : "point_tmpl_id",
+        "operator" : "="
+      } ]
+    } ],
+    "missing_expected_tables" : [ ],
+    "expected_bridge_tables_added" : [ ],
+    "full_coverage" : true
+  } ],
+  "covered" : 6,
+  "minimum_coverage" : 7,
+  "passed" : false
+}

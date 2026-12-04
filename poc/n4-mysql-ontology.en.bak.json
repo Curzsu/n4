@@ -1,0 +1,1559 @@
+{
+  "schema": "EvoOntology Content Layer Schema v1",
+  "source": {
+    "database": "n4_monitor",
+    "snapshot": ".local-lab/backup-20261108T123712Z/mysql.json",
+    "exploration_mode": "readonly-local-snapshot",
+    "included_core_tables": [
+      "system_deployment",
+      "device_template",
+      "point_template",
+      "device_deployment",
+      "point_deployment",
+      "alarm_rule_numeric",
+      "alarm_rule_enum"
+    ],
+    "excluded_empty_auxiliary_tables": [
+      "alarm_rule",
+      "fuxa_device_binding"
+    ],
+    "excluded_rbac_and_system_tables": [
+      "sys_user",
+      "sys_group",
+      "sys_permission",
+      "sys_user_group",
+      "sys_group_permission",
+      "sys_data_scope",
+      "sys_operation_log"
+    ]
+  },
+  "generated_at": "2026-12-04T01:57:37+08:00",
+  "counts": {
+    "terms": 23,
+    "mappings": 25,
+    "relations": 28,
+    "constraints": 13,
+    "evidence": 16
+  },
+  "terms": [
+    {
+      "id": "term_deployment_node",
+      "name": "Deployment Node",
+      "type": "entity",
+      "definition": "Hierarchical navigation container (block, area, or subsystem cabin) organizing deployed devices in system_deployment.",
+      "scope": "Active deployment navigation hierarchy (is_deleted = 0)",
+      "aliases": [
+        "system_deployment",
+        "nav_node",
+        "cabin_group",
+        "location_node"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_system_deployment_levels"
+      ]
+    },
+    {
+      "id": "term_deployment_level",
+      "name": "Deployment Level",
+      "type": "dimension",
+      "definition": "Tree depth tier (level 1 top block, level 2 area, level 3 leaf subsystem) of a Deployment Node.",
+      "scope": "Navigation hierarchy classification in system_deployment",
+      "aliases": [
+        "node_level",
+        "hierarchy_depth"
+      ],
+      "evidence": [
+        "ev_system_deployment_levels",
+        "ev_device_mounting_levels"
+      ]
+    },
+    {
+      "id": "term_device_template",
+      "name": "Device Template",
+      "type": "entity",
+      "definition": "Standardized equipment blueprint specifying model, device_type, manufacturer, and reusable point catalog.",
+      "scope": "Active device template catalog (is_deleted = 0)",
+      "aliases": [
+        "device_tmpl",
+        "equipment_model",
+        "device_blueprint"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_device_template_types",
+        "ev_template_instantiation"
+      ]
+    },
+    {
+      "id": "term_device_type",
+      "name": "Device Type",
+      "type": "category",
+      "definition": "Standardized equipment category code (e.g., EM, ZB, IRC, Collector, TH, DEHU, GAS, UPS, Battery).",
+      "scope": "18 standardized equipment categories in active device_template records",
+      "aliases": [
+        "equipment_category",
+        "device_category"
+      ],
+      "evidence": [
+        "ev_device_template_types"
+      ]
+    },
+    {
+      "id": "term_manufacturer",
+      "name": "Manufacturer",
+      "type": "dimension",
+      "definition": "Equipment vendor or manufacturer name recorded on a Device Template (e.g., Pilot, EATON, Schneider).",
+      "scope": "Vendor dimension on active device_template records",
+      "aliases": [
+        "vendor",
+        "equipment_vendor"
+      ],
+      "evidence": [
+        "ev_device_template_types"
+      ]
+    },
+    {
+      "id": "term_deployed_device",
+      "name": "Deployed Device",
+      "type": "entity",
+      "definition": "Instantiated physical or logical monitored equipment unit in device_deployment linked to a Device Template and optionally mounted under a Deployment Node.",
+      "scope": "Active deployed device inventory (is_deleted = 0; 453 devices)",
+      "aliases": [
+        "device_deployment",
+        "equipment_instance",
+        "asset"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_device_mounting_levels",
+        "ev_unmounted_devices",
+        "ev_device_optional_fields"
+      ]
+    },
+    {
+      "id": "term_point_template",
+      "name": "Point Template",
+      "type": "entity",
+      "definition": "Reusable telemetry channel specification defined under a Device Template in point_template.",
+      "scope": "Active point templates belonging to active device templates",
+      "aliases": [
+        "point_tmpl",
+        "template_point"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_template_orphans"
+      ]
+    },
+    {
+      "id": "term_monitoring_point",
+      "name": "Monitoring Point",
+      "type": "entity",
+      "definition": "Deployed telemetry or status channel attached to a Deployed Device in point_deployment (13,320 active points).",
+      "scope": "Active monitoring points (is_deleted = 0)",
+      "aliases": [
+        "point_deployment",
+        "telemetry_point",
+        "sensor_channel"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "term_point_type",
+      "name": "Point Type",
+      "type": "category",
+      "definition": "Telemetry value classification separating continuous numeric measurements ('numeric') from discrete state points ('enum').",
+      "scope": "Point classification across point_template and point_deployment",
+      "aliases": [
+        "point_value_type",
+        "signal_type"
+      ],
+      "evidence": [
+        "ev_point_deployment_types_units",
+        "ev_point_template_orphans"
+      ]
+    },
+    {
+      "id": "term_measurement_unit",
+      "name": "Measurement Unit",
+      "type": "dimension",
+      "definition": "Engineering unit of a Monitoring Point or Point Template (e.g., V, A, kW, kV, kvar, kVA, kW-hr, Hz, %, °C, ppm).",
+      "scope": "17 populated engineering units on active points that specify a unit",
+      "aliases": [
+        "unit",
+        "engineering_unit"
+      ],
+      "evidence": [
+        "ev_point_deployment_types_units",
+        "ev_point_units_distinct"
+      ]
+    },
+    {
+      "id": "term_mqtt_address",
+      "name": "MQTT Topic Address",
+      "type": "concept",
+      "definition": "Operational MQTT topic path in point_deployment.n4_address (4-segment <L2>/<L3>/<device>/<point> or unmounted/<id>/<point>) and device_deployment.n4_address prefix.",
+      "scope": "Telemetry message routing namespace for deployed points and devices",
+      "aliases": [
+        "n4_address",
+        "mqtt_topic",
+        "mqtt_path"
+      ],
+      "evidence": [
+        "ev_address_namespace_split"
+      ]
+    },
+    {
+      "id": "term_niagara_slot_path",
+      "name": "Niagara Slot Path",
+      "type": "concept",
+      "definition": "Full N4 Niagara driver path ('slot:/Drivers/...') stored in point_deployment.all_path.",
+      "scope": "Underlying driver slot hierarchy path on deployed points",
+      "aliases": [
+        "all_path",
+        "slot_path",
+        "driver_path"
+      ],
+      "evidence": [
+        "ev_address_namespace_split"
+      ]
+    },
+    {
+      "id": "term_poll_frequency",
+      "name": "Poll Frequency",
+      "type": "dimension",
+      "definition": "Modbus acquisition cadence ('fast' or 'normal') configured on each deployed Monitoring Point.",
+      "scope": "Collection cadence across Modbus-addressed monitoring points",
+      "aliases": [
+        "polling_rate",
+        "collection_frequency"
+      ],
+      "evidence": [
+        "ev_modbus_polling_config"
+      ]
+    },
+    {
+      "id": "term_alarm_policy",
+      "name": "Alarm Policy",
+      "type": "entity",
+      "definition": "Abstract alarm evaluation policy grouping Numeric Alarm Policies and Enum Alarm Policies referenced by alarm_code.",
+      "scope": "Active alarm policy catalog across alarm_rule_numeric and alarm_rule_enum",
+      "aliases": [
+        "alarm_rule_policy",
+        "alert_policy"
+      ],
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_numeric_rule_quality",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "term_numeric_alarm_policy",
+      "name": "Numeric Alarm Policy",
+      "type": "entity",
+      "definition": "Threshold-based alarm policy in alarm_rule_numeric specifying high_high, high, low, low_low limits, deadband, time_delay, and severities.",
+      "scope": "108 active numeric alarm policies in alarm_rule_numeric",
+      "aliases": [
+        "alarm_rule_numeric",
+        "numeric_threshold_rule"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_numeric_rule_quality"
+      ]
+    },
+    {
+      "id": "term_enum_alarm_policy",
+      "name": "Enum Alarm Policy",
+      "type": "entity",
+      "definition": "State-mapping alarm policy grouped by alarm_name in alarm_rule_enum defining discrete enum_value codes, human meanings, time_delay, and optional alarm severities.",
+      "scope": "428 active enum policy groups across 892 state rows in alarm_rule_enum",
+      "aliases": [
+        "alarm_rule_enum",
+        "boolean_enum_rule"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "term_alarm_policy_ref",
+      "name": "Alarm Policy Reference Code",
+      "type": "concept",
+      "definition": "Policy reference identifier (alarm_code) configured on points, point templates, devices, or device templates to bind an Alarm Policy.",
+      "scope": "Foreign reference key connecting assets/points to alarm policies",
+      "aliases": [
+        "alarm_code",
+        "policy_code"
+      ],
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_device_alarm_code_usage"
+      ]
+    },
+    {
+      "id": "term_alarm_policy_name",
+      "name": "Alarm Policy Name",
+      "type": "concept",
+      "definition": "Canonical unique policy identifier (alarm_name) in alarm_rule_numeric and alarm_rule_enum.",
+      "scope": "Business key of numeric rules and grouped enum rules",
+      "aliases": [
+        "alarm_name",
+        "rule_name"
+      ],
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "term_alarm_severity",
+      "name": "Alarm Severity",
+      "type": "category",
+      "definition": "Configured alarm urgency tier (Minor, Warning, Major, Critical) triggered by a threshold breach or abnormal enum value.",
+      "scope": "Severity classifications in alarm_rule_numeric and alarm_rule_enum",
+      "aliases": [
+        "severity",
+        "alarm_level"
+      ],
+      "evidence": [
+        "ev_numeric_rule_quality",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "term_deployed_device_count",
+      "name": "Deployed Device Count",
+      "type": "metric",
+      "definition": "Count of active deployed devices (is_deleted = 0), optionally segmented by deployment node, device type, or mounting state.",
+      "scope": "Asset inventory counting across device_deployment",
+      "aliases": [
+        "device_count",
+        "asset_count"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_device_mounting_levels"
+      ]
+    },
+    {
+      "id": "term_monitoring_point_count",
+      "name": "Monitoring Point Count",
+      "type": "metric",
+      "definition": "Count of active deployed monitoring points (is_deleted = 0), segmented by device, point type, or unit.",
+      "scope": "Telemetry scale metric across point_deployment",
+      "aliases": [
+        "point_count",
+        "channel_count"
+      ],
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "term_template_instantiation_count",
+      "name": "Template Instantiation Count",
+      "type": "metric",
+      "definition": "Number of active deployed devices instantiated from each active Device Template.",
+      "scope": "Template reuse and coverage analysis",
+      "aliases": [
+        "template_usage_count",
+        "instantiated_devices"
+      ],
+      "evidence": [
+        "ev_template_instantiation"
+      ]
+    },
+    {
+      "id": "term_alarm_coverage_rate",
+      "name": "Alarm Policy Coverage Rate",
+      "type": "metric",
+      "definition": "Proportion of active monitoring points bound to an active alarm policy via alarm_code (7,804 of 13,320 active points).",
+      "scope": "Alarm rule configuration coverage across point_deployment",
+      "aliases": [
+        "alarm_binding_rate",
+        "monitored_point_ratio"
+      ],
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_point_deployment_types_units"
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "map_deployment_node",
+      "term_id": "term_deployment_node",
+      "database_source": "n4_monitor",
+      "table": "system_deployment",
+      "column": "node_id, parent_id, node_name",
+      "semantic_filter": "only active navigation nodes (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct deployment hierarchy nodes",
+      "grain": "one row per navigation node",
+      "validation": {
+        "description": "Verified 26 active nodes out of 32 total rows across 3 levels.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_system_deployment_levels"
+        ]
+      }
+    },
+    {
+      "id": "map_deployment_level",
+      "term_id": "term_deployment_level",
+      "database_source": "n4_monitor",
+      "table": "system_deployment",
+      "column": "node_level",
+      "semantic_filter": "only active navigation nodes (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct hierarchy tier categorization (tier 1, 2, or 3)",
+      "grain": "one level attribute per navigation node",
+      "validation": {
+        "description": "Verified active levels 1 (3 nodes), 2 (9 nodes), and 3 (14 nodes).",
+        "confidence": "high",
+        "evidence": [
+          "ev_system_deployment_levels"
+        ]
+      }
+    },
+    {
+      "id": "map_device_template",
+      "term_id": "term_device_template",
+      "database_source": "n4_monitor",
+      "table": "device_template",
+      "column": "device_tmpl_id, device_tmpl_name, n4_name, model, purpose",
+      "semantic_filter": "only active device templates (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct standardized device templates",
+      "grain": "one row per device template",
+      "validation": {
+        "description": "Verified 34 active device templates (12 soft-deleted excluded).",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_template_instantiation"
+        ]
+      }
+    },
+    {
+      "id": "map_device_type",
+      "term_id": "term_device_type",
+      "database_source": "n4_monitor",
+      "table": "device_template",
+      "column": "device_type",
+      "semantic_filter": "only active device templates (excluding soft-deleted rows)",
+      "aggregation_semantics": "categorization by standardized equipment type code",
+      "grain": "one category code per device template",
+      "validation": {
+        "description": "Verified 18 distinct device_type codes across 34 active templates.",
+        "confidence": "high",
+        "evidence": [
+          "ev_device_template_types"
+        ]
+      }
+    },
+    {
+      "id": "map_manufacturer",
+      "term_id": "term_manufacturer",
+      "database_source": "n4_monitor",
+      "table": "device_template",
+      "column": "manufacturer",
+      "semantic_filter": "only active device templates with populated manufacturer",
+      "aggregation_semantics": "categorization by equipment vendor name",
+      "grain": "one vendor attribute per device template",
+      "validation": {
+        "description": "Verified manufacturer cardinality across active device templates.",
+        "confidence": "high",
+        "evidence": [
+          "ev_device_template_types"
+        ]
+      }
+    },
+    {
+      "id": "map_deployed_device",
+      "term_id": "term_deployed_device",
+      "database_source": "n4_monitor",
+      "table": "device_deployment",
+      "column": "device_deploy_id, device_deploy_name, device_alias, system_name, device_tmpl_id",
+      "semantic_filter": "only active deployed devices (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct deployed equipment instances",
+      "grain": "one row per deployed device",
+      "validation": {
+        "description": "Verified 453 active deployed devices out of 456 total rows.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_device_optional_fields"
+        ]
+      }
+    },
+    {
+      "id": "map_device_nav_node",
+      "term_id": "term_deployed_device",
+      "database_source": "n4_monitor",
+      "table": "device_deployment",
+      "column": "nav_node_id",
+      "semantic_filter": "active devices mounted in the navigation tree with a populated mounting node",
+      "aggregation_semantics": "reference to level-3 Deployment Node",
+      "grain": "one optional mounting reference per deployed device",
+      "validation": {
+        "description": "Verified 446 mounted devices point to L3 nodes and 7 active devices have NULL nav_node_id.",
+        "confidence": "high",
+        "evidence": [
+          "ev_device_mounting_levels",
+          "ev_unmounted_devices"
+        ]
+      }
+    },
+    {
+      "id": "map_device_status",
+      "term_id": "term_deployed_device",
+      "database_source": "n4_monitor",
+      "table": "device_deployment",
+      "column": "status",
+      "semantic_filter": "only active deployed devices (excluding soft-deleted rows)",
+      "aggregation_semantics": "categorical asset state flag (1=Online/Enabled)",
+      "grain": "one status attribute per deployed device",
+      "validation": {
+        "description": "Verified all 453 active devices hold status = 1.",
+        "confidence": "high",
+        "evidence": [
+          "ev_device_optional_fields"
+        ]
+      }
+    },
+    {
+      "id": "map_point_template",
+      "term_id": "term_point_template",
+      "database_source": "n4_monitor",
+      "table": "point_template",
+      "column": "point_tmpl_id, device_tmpl_id, point_name, display_precision",
+      "semantic_filter": "only active point templates belonging to active device templates",
+      "aggregation_semantics": "distinct point template specifications",
+      "grain": "one row per point template under a device template",
+      "validation": {
+        "description": "Verified 1,398 active point_template rows, including 30 referencing soft-deleted device templates.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_point_template_orphans"
+        ]
+      }
+    },
+    {
+      "id": "map_monitoring_point",
+      "term_id": "term_monitoring_point",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "point_deploy_id, device_deploy_id, point_tmpl_id, point_name, display_precision",
+      "semantic_filter": "only active monitoring points (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct deployed telemetry points",
+      "grain": "one row per monitoring point on a deployed device",
+      "validation": {
+        "description": "Verified 13,320 active monitoring points, all linked to active devices and active point templates.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_point_deployment_types_units"
+        ]
+      }
+    },
+    {
+      "id": "map_point_type_deployment",
+      "term_id": "term_point_type",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "type",
+      "semantic_filter": "only active monitoring points (excluding soft-deleted rows)",
+      "aggregation_semantics": "categorization by telemetry value type ('numeric' or 'enum')",
+      "grain": "one value type per deployed monitoring point",
+      "validation": {
+        "description": "Verified 7,542 numeric and 5,778 enum points; data_type column is completely NULL.",
+        "confidence": "high",
+        "evidence": [
+          "ev_point_deployment_types_units"
+        ]
+      }
+    },
+    {
+      "id": "map_point_type_template",
+      "term_id": "term_point_type",
+      "database_source": "n4_monitor",
+      "table": "point_template",
+      "column": "type",
+      "semantic_filter": "only active point templates with populated type",
+      "aggregation_semantics": "categorization by template point type ('numeric' or 'enum')",
+      "grain": "one value type per point template",
+      "validation": {
+        "description": "Verified 24 orphan point_template rows have NULL type; zero deployed points reference them.",
+        "confidence": "high",
+        "evidence": [
+          "ev_point_template_orphans"
+        ]
+      }
+    },
+    {
+      "id": "map_measurement_unit_point",
+      "term_id": "term_measurement_unit",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "unit",
+      "semantic_filter": "only active monitoring points with a populated physical unit",
+      "aggregation_semantics": "categorization by physical engineering unit",
+      "grain": "one optional unit string per monitoring point",
+      "validation": {
+        "description": "Verified 6,012 points carry one of 17 distinct units; 7,308 points have NULL unit.",
+        "confidence": "high",
+        "evidence": [
+          "ev_point_deployment_types_units",
+          "ev_point_units_distinct"
+        ]
+      }
+    },
+    {
+      "id": "map_mqtt_address_point",
+      "term_id": "term_mqtt_address",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "n4_address",
+      "semantic_filter": "active monitoring points excluding unmounted placeholder addresses during live-topic analysis",
+      "aggregation_semantics": "unique operational point topic identifier",
+      "grain": "one unique MQTT topic address per deployed point",
+      "validation": {
+        "description": "Verified 13,284 4-segment MQTT topic paths and 36 unmounted/<id>/<point> paths.",
+        "confidence": "high",
+        "evidence": [
+          "ev_address_namespace_split"
+        ]
+      }
+    },
+    {
+      "id": "map_mqtt_address_device",
+      "term_id": "term_mqtt_address",
+      "database_source": "n4_monitor",
+      "table": "device_deployment",
+      "column": "n4_address",
+      "semantic_filter": "only active deployed devices (445 use 3-segment MQTT prefix, 7 use unmounted/<id>, 1 uses slot path)",
+      "aggregation_semantics": "device-level address identifier",
+      "grain": "one address string per deployed device",
+      "validation": {
+        "description": "Verified device_deployment.n4_address format differs from point_deployment.n4_address.",
+        "confidence": "high",
+        "evidence": [
+          "ev_address_namespace_split"
+        ]
+      }
+    },
+    {
+      "id": "map_niagara_slot_path",
+      "term_id": "term_niagara_slot_path",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "all_path",
+      "semantic_filter": "only active monitoring points (excluding soft-deleted rows)",
+      "aggregation_semantics": "unique Niagara driver slot path",
+      "grain": "one slot path per monitoring point",
+      "validation": {
+        "description": "Verified all 13,320 active points have 'slot:/Drivers/...' format in all_path.",
+        "confidence": "high",
+        "evidence": [
+          "ev_address_namespace_split"
+        ]
+      }
+    },
+    {
+      "id": "map_poll_frequency",
+      "term_id": "term_poll_frequency",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "poll_frequency, address_format, modbus_address, number_of_bits",
+      "semantic_filter": "only active monitoring points (excluding soft-deleted rows)",
+      "aggregation_semantics": "categorization by polling cadence ('fast' or 'normal') and Modbus address parameters",
+      "grain": "one Modbus polling configuration per monitoring point",
+      "validation": {
+        "description": "Verified 100% modbus address_format with 5,644 fast and 7,676 normal polling points.",
+        "confidence": "high",
+        "evidence": [
+          "ev_modbus_polling_config"
+        ]
+      }
+    },
+    {
+      "id": "map_numeric_alarm_policy",
+      "term_id": "term_numeric_alarm_policy",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_numeric",
+      "column": "id, alarm_name, deadband, time_delay, high_high_value, high_value, low_value, low_low_value",
+      "semantic_filter": "only active numeric alarm rules; empty strings represent unconfigured limits",
+      "aggregation_semantics": "distinct numeric threshold policies",
+      "grain": "one row per numeric alarm policy",
+      "validation": {
+        "description": "Verified 108 active numeric policies; identified string-typed thresholds and empty strings on IDs 100-102.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_numeric_rule_quality"
+        ]
+      }
+    },
+    {
+      "id": "map_enum_alarm_policy",
+      "term_id": "term_enum_alarm_policy",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_enum",
+      "column": "alarm_name, point_type, time_delay, enum_value, enum_meaning, message",
+      "semantic_filter": "only active enum rule rows organized into logical policies by alarm_name",
+      "aggregation_semantics": "grouping of discrete state transitions per alarm_name to form one enum alarm policy",
+      "grain": "one row per (alarm_name, enum_value) state condition; aggregated by alarm_name per policy",
+      "validation": {
+        "description": "Verified 892 active rows aggregate into 428 distinct enum policies.",
+        "confidence": "high",
+        "evidence": [
+          "ev_table_scope_counts",
+          "ev_enum_rule_grouping"
+        ]
+      }
+    },
+    {
+      "id": "map_point_alarm_code",
+      "term_id": "term_alarm_policy_ref",
+      "database_source": "n4_monitor",
+      "table": "point_deployment",
+      "column": "alarm_code",
+      "semantic_filter": "only active monitoring points with a configured alarm policy reference",
+      "aggregation_semantics": "reference key to numeric or enum alarm policy",
+      "grain": "one optional policy reference per deployed point",
+      "validation": {
+        "description": "Verified 7,804 points carry alarm_code (2,287 numeric, 5,517 enum) with zero unmatched codes.",
+        "confidence": "high",
+        "evidence": [
+          "ev_alarm_code_equivalence_and_override"
+        ]
+      }
+    },
+    {
+      "id": "map_device_alarm_code",
+      "term_id": "term_alarm_policy_ref",
+      "database_source": "n4_monitor",
+      "table": "device_deployment",
+      "column": "alarm_code",
+      "semantic_filter": "only active deployed devices with a configured device-level alarm policy reference",
+      "aggregation_semantics": "device-level communication alarm policy reference",
+      "grain": "one optional communication rule reference per deployed device",
+      "validation": {
+        "description": "Verified all 418 non-null device alarm_codes resolve to active enum policies.",
+        "confidence": "high",
+        "evidence": [
+          "ev_device_alarm_code_usage"
+        ]
+      }
+    },
+    {
+      "id": "map_numeric_alarm_name",
+      "term_id": "term_alarm_policy_name",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_numeric",
+      "column": "alarm_name",
+      "semantic_filter": "only active numeric policies (excluding soft-deleted rows)",
+      "aggregation_semantics": "unique numeric policy business identifier",
+      "grain": "one unique policy name per numeric rule",
+      "validation": {
+        "description": "Verified 108 unique numeric alarm_name keys disjoint from enum alarm_name keys.",
+        "confidence": "high",
+        "evidence": [
+          "ev_alarm_code_equivalence_and_override",
+          "ev_numeric_rule_quality"
+        ]
+      }
+    },
+    {
+      "id": "map_enum_alarm_name",
+      "term_id": "term_alarm_policy_name",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_enum",
+      "column": "alarm_name",
+      "semantic_filter": "only active enum rule rows (excluding soft-deleted rows)",
+      "aggregation_semantics": "distinct enum policy group identifier",
+      "grain": "one policy name per group of enum_value rows",
+      "validation": {
+        "description": "Verified 428 distinct enum alarm_name groups across 892 rows.",
+        "confidence": "high",
+        "evidence": [
+          "ev_enum_rule_grouping"
+        ]
+      }
+    },
+    {
+      "id": "map_severity_numeric",
+      "term_id": "term_alarm_severity",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_numeric",
+      "column": "high_high_severity, high_severity, low_severity, low_low_severity",
+      "semantic_filter": "active numeric rules with populated non-empty threshold severity (case-normalized)",
+      "aggregation_semantics": "categorization of numeric alarm triggers by normalized severity level",
+      "grain": "up to four threshold-level severity fields per numeric policy",
+      "validation": {
+        "description": "Verified Warning, Minor, Major/MAJOR, Critical/CRITICAL and empty-string cases.",
+        "confidence": "high",
+        "evidence": [
+          "ev_numeric_rule_quality"
+        ]
+      }
+    },
+    {
+      "id": "map_severity_enum",
+      "term_id": "term_alarm_severity",
+      "database_source": "n4_monitor",
+      "table": "alarm_rule_enum",
+      "column": "severity",
+      "semantic_filter": "active enum rule rows with non-null severity (absent severity denotes normal non-alarm state)",
+      "aggregation_semantics": "categorization of abnormal enum transitions by severity level",
+      "grain": "one optional severity per (alarm_name, enum_value) row",
+      "validation": {
+        "description": "Verified 221 alarm-triggering rows with severity vs 671 normal-state rows with NULL severity.",
+        "confidence": "high",
+        "evidence": [
+          "ev_enum_rule_grouping"
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel_policy_to_numeric",
+      "source": "term_alarm_policy",
+      "relation_type": "hierarchy",
+      "target": "term_numeric_alarm_policy",
+      "connection_condition": "Numeric Alarm Policy is a specialized subclass of Alarm Policy for continuous numeric points",
+      "description": "Every Numeric Alarm Policy is an Alarm Policy governing threshold-evaluated telemetry points.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_numeric_rule_quality"
+      ]
+    },
+    {
+      "id": "rel_policy_to_enum",
+      "source": "term_alarm_policy",
+      "relation_type": "hierarchy",
+      "target": "term_enum_alarm_policy",
+      "connection_condition": "Enum Alarm Policy is a specialized subclass of Alarm Policy for discrete boolean and multi-state points",
+      "description": "Every Enum Alarm Policy is an Alarm Policy mapping discrete enum_value transitions to meanings and severities.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "rel_node_contains_device",
+      "source": "term_deployment_node",
+      "relation_type": "composition",
+      "target": "term_deployed_device",
+      "connection_condition": "device_deployment.nav_node_id references system_deployment.node_id at deployment level 3 for mounted devices",
+      "description": "Deployment Nodes serve as the structural container mounting Deployed Devices (446 mounted; 7 unmounted exceptions carry NULL nav_node_id).",
+      "evidence": [
+        "ev_device_mounting_levels",
+        "ev_unmounted_devices"
+      ]
+    },
+    {
+      "id": "rel_device_has_point",
+      "source": "term_deployed_device",
+      "relation_type": "composition",
+      "target": "term_monitoring_point",
+      "connection_condition": "point_deployment.device_deploy_id references device_deployment.device_deploy_id",
+      "description": "A Deployed Device is composed of its Monitoring Points; points cannot exist independently of a parent device.",
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "rel_dev_tmpl_has_pt_tmpl",
+      "source": "term_device_template",
+      "relation_type": "composition",
+      "target": "term_point_template",
+      "connection_condition": "point_template.device_tmpl_id references device_template.device_tmpl_id",
+      "description": "A Device Template defines and owns a constituent set of Point Templates.",
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_template_orphans"
+      ]
+    },
+    {
+      "id": "rel_alarm_code_equiv_name",
+      "source": "term_alarm_policy_ref",
+      "relation_type": "equivalence",
+      "target": "term_alarm_policy_name",
+      "connection_condition": "alarm_code on deployed points/devices shares the exact business key domain with alarm_name in numeric and enum alarm rule tables",
+      "description": "Alarm Policy Reference Code (alarm_code) and Alarm Policy Name (alarm_name) identify the exact same alarm policy across configuration and rule tables.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_device_alarm_code_usage"
+      ]
+    },
+    {
+      "id": "rel_derive_device_count",
+      "source": "term_deployed_device",
+      "relation_type": "derivation",
+      "target": "term_deployed_device_count",
+      "connection_condition": "Deployed Device Count equals the count of active Deployed Device records",
+      "description": "Deployed Device Count is derived by counting active records in device_deployment.",
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_device_mounting_levels"
+      ]
+    },
+    {
+      "id": "rel_derive_point_count",
+      "source": "term_monitoring_point",
+      "relation_type": "derivation",
+      "target": "term_monitoring_point_count",
+      "connection_condition": "Monitoring Point Count equals the count of active Monitoring Point records",
+      "description": "Monitoring Point Count is derived by counting active records in point_deployment.",
+      "evidence": [
+        "ev_table_scope_counts",
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "rel_derive_tmpl_inst_from_device",
+      "source": "term_deployed_device",
+      "relation_type": "derivation",
+      "target": "term_template_instantiation_count",
+      "connection_condition": "Template Instantiation Count counts active Deployed Devices grouped by template identifier",
+      "description": "Template Instantiation Count aggregates active device instances per Device Template.",
+      "evidence": [
+        "ev_template_instantiation"
+      ]
+    },
+    {
+      "id": "rel_derive_tmpl_inst_from_template",
+      "source": "term_device_template",
+      "relation_type": "derivation",
+      "target": "term_template_instantiation_count",
+      "connection_condition": "Template Instantiation Count evaluates deployed coverage across all active Device Templates including zero-usage templates",
+      "description": "Template Instantiation Count measures how frequently each Device Template is instantiated.",
+      "evidence": [
+        "ev_template_instantiation"
+      ]
+    },
+    {
+      "id": "rel_derive_coverage_from_point",
+      "source": "term_monitoring_point",
+      "relation_type": "derivation",
+      "target": "term_alarm_coverage_rate",
+      "connection_condition": "Alarm Policy Coverage Rate uses total active Monitoring Points as denominator",
+      "description": "Alarm Policy Coverage Rate compares alarm-bound points against total active Monitoring Points.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "rel_derive_coverage_from_policy_ref",
+      "source": "term_alarm_policy_ref",
+      "relation_type": "derivation",
+      "target": "term_alarm_coverage_rate",
+      "connection_condition": "Alarm Policy Coverage Rate counts active points with a valid non-null Alarm Policy Reference Code as numerator",
+      "description": "Alarm Policy Coverage Rate depends on non-null alarm_code bindings among active Monitoring Points.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override"
+      ]
+    },
+    {
+      "id": "rel_node_has_level",
+      "source": "term_deployment_node",
+      "relation_type": "association",
+      "target": "term_deployment_level",
+      "connection_condition": "system_deployment.node_level assigns each node to tier 1, 2, or 3 with parent_id linking upward",
+      "description": "Each Deployment Node occupies a tier within the 3-level cabin/subsystem hierarchy.",
+      "evidence": [
+        "ev_system_deployment_levels"
+      ]
+    },
+    {
+      "id": "rel_device_instantiates_template",
+      "source": "term_deployed_device",
+      "relation_type": "association",
+      "target": "term_device_template",
+      "connection_condition": "device_deployment.device_tmpl_id references device_template.device_tmpl_id",
+      "description": "Each Deployed Device is instantiated from a standardized Device Template.",
+      "evidence": [
+        "ev_template_instantiation"
+      ]
+    },
+    {
+      "id": "rel_dev_tmpl_has_type",
+      "source": "term_device_template",
+      "relation_type": "association",
+      "target": "term_device_type",
+      "connection_condition": "device_template.device_type classifies the template into an equipment category",
+      "description": "Every Device Template belongs to one standardized Device Type category.",
+      "evidence": [
+        "ev_device_template_types"
+      ]
+    },
+    {
+      "id": "rel_dev_tmpl_has_manufacturer",
+      "source": "term_device_template",
+      "relation_type": "association",
+      "target": "term_manufacturer",
+      "connection_condition": "device_template.manufacturer records the hardware vendor of the template",
+      "description": "Device Templates carry vendor provenance via Manufacturer.",
+      "evidence": [
+        "ev_device_template_types"
+      ]
+    },
+    {
+      "id": "rel_point_instantiates_template",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_point_template",
+      "connection_condition": "point_deployment.point_tmpl_id references point_template.point_tmpl_id",
+      "description": "Each Monitoring Point inherits base name, type, and unit from a Point Template while allowing alarm_code overrides.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override"
+      ]
+    },
+    {
+      "id": "rel_point_has_type",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_point_type",
+      "connection_condition": "point_deployment.type classifies the deployed point as numeric or enum",
+      "description": "Monitoring Points are categorized by Point Type into numeric measurements or discrete enum states.",
+      "evidence": [
+        "ev_point_deployment_types_units"
+      ]
+    },
+    {
+      "id": "rel_point_template_has_type",
+      "source": "term_point_template",
+      "relation_type": "association",
+      "target": "term_point_type",
+      "connection_condition": "point_template.type specifies the expected telemetry category on template points",
+      "description": "Point Templates specify Point Type for downstream deployed points.",
+      "evidence": [
+        "ev_point_template_orphans"
+      ]
+    },
+    {
+      "id": "rel_point_has_unit",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_measurement_unit",
+      "connection_condition": "point_deployment.unit specifies the engineering unit when applicable",
+      "description": "Measured numeric Monitoring Points report quantities in an explicit Measurement Unit.",
+      "evidence": [
+        "ev_point_deployment_types_units",
+        "ev_point_units_distinct"
+      ]
+    },
+    {
+      "id": "rel_point_has_mqtt_addr",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_mqtt_address",
+      "connection_condition": "point_deployment.n4_address stores the operational MQTT topic path",
+      "description": "Each Monitoring Point publishes telemetry under its MQTT Topic Address.",
+      "evidence": [
+        "ev_address_namespace_split"
+      ]
+    },
+    {
+      "id": "rel_point_has_slot_path",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_niagara_slot_path",
+      "connection_condition": "point_deployment.all_path stores the underlying Niagara driver slot path",
+      "description": "Each Monitoring Point maintains its originating Niagara Slot Path.",
+      "evidence": [
+        "ev_address_namespace_split"
+      ]
+    },
+    {
+      "id": "rel_point_has_poll_freq",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_poll_frequency",
+      "connection_condition": "point_deployment.poll_frequency configures Modbus acquisition cadence",
+      "description": "Monitoring Points specify a fast or normal Poll Frequency for Modbus polling.",
+      "evidence": [
+        "ev_modbus_polling_config"
+      ]
+    },
+    {
+      "id": "rel_point_has_policy_ref",
+      "source": "term_monitoring_point",
+      "relation_type": "association",
+      "target": "term_alarm_policy_ref",
+      "connection_condition": "point_deployment.alarm_code attaches an alarm policy reference to a monitored point",
+      "description": "Monitoring Points optionally bind to an Alarm Policy via Alarm Policy Reference Code.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override"
+      ]
+    },
+    {
+      "id": "rel_device_has_policy_ref",
+      "source": "term_deployed_device",
+      "relation_type": "association",
+      "target": "term_alarm_policy_ref",
+      "connection_condition": "device_deployment.alarm_code references a communication-status Enum Alarm Policy",
+      "description": "Deployed Devices carry an optional device-level Alarm Policy Reference Code for communication monitoring.",
+      "evidence": [
+        "ev_device_alarm_code_usage"
+      ]
+    },
+    {
+      "id": "rel_policy_name_identifies_policy",
+      "source": "term_alarm_policy_name",
+      "relation_type": "association",
+      "target": "term_alarm_policy",
+      "connection_condition": "alarm_name uniquely identifies each rule in alarm_rule_numeric and policy group in alarm_rule_enum",
+      "description": "Alarm Policy Name serves as the canonical key identifying each Alarm Policy.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override",
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "rel_numeric_policy_severity",
+      "source": "term_numeric_alarm_policy",
+      "relation_type": "association",
+      "target": "term_alarm_severity",
+      "connection_condition": "alarm_rule_numeric maps high_high, high, low, and low_low thresholds to severity tiers",
+      "description": "Numeric Alarm Policies assign an Alarm Severity to each configured limit tier.",
+      "evidence": [
+        "ev_numeric_rule_quality"
+      ]
+    },
+    {
+      "id": "rel_enum_policy_severity",
+      "source": "term_enum_alarm_policy",
+      "relation_type": "association",
+      "target": "term_alarm_severity",
+      "connection_condition": "alarm_rule_enum assigns optional Alarm Severity values to abnormal enum_value transitions",
+      "description": "Enum Alarm Policies associate abnormal discrete states with an Alarm Severity while normal states leave severity NULL.",
+      "evidence": [
+        "ev_enum_rule_grouping"
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "con_soft_delete_exclusion",
+      "target": "term_deployed_device",
+      "constraint_type": "scope",
+      "trigger_keywords": [
+        "active",
+        "count",
+        "devices",
+        "points",
+        "templates",
+        "rules",
+        "deleted",
+        "inventory"
+      ],
+      "severity": "block",
+      "scope": "All core business tables in n4_monitor",
+      "confidence": "high",
+      "description": "Core tables use soft deletion (is_deleted): system_deployment has 26 active of 32, device_template 34 of 46, point_template 1,398 of 1,399, and device_deployment 453 of 456. Always exclude soft-deleted records (is_deleted = 0) to avoid counting retired records.",
+      "evidence": [
+        "ev_table_scope_counts"
+      ]
+    },
+    {
+      "id": "con_device_mounted_at_level_3",
+      "target": "term_deployment_node",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "hierarchy",
+        "level",
+        "nav_node_id",
+        "node_level",
+        "system_deployment",
+        "location tree",
+        "cabin"
+      ],
+      "severity": "warning",
+      "scope": "Joining device_deployment to system_deployment",
+      "confidence": "high",
+      "description": "Although DDL comments describe system_deployment as a 2-level tree and nav_node_id as a level-2 node, actual active data spans levels 1 to 3 (L1=3, L2=9, L3=14) and all 446 mounted devices link exclusively to node_level = 3. Two L2 nodes (A1_MVP_D1 and A1_PTU_IT) have zero child L3 nodes and zero devices.",
+      "evidence": [
+        "ev_system_deployment_levels",
+        "ev_device_mounting_levels"
+      ]
+    },
+    {
+      "id": "con_unmounted_devices_exist",
+      "target": "map_device_nav_node",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "unmounted",
+        "unassigned",
+        "nav_node_id",
+        "device count",
+        "446",
+        "453",
+        "orphan device",
+        "MVP_D1_DEMO"
+      ],
+      "severity": "warning",
+      "scope": "Asset counts and deployment-hierarchy joins",
+      "confidence": "high",
+      "description": "7 of 453 active devices have nav_node_id unset (1 example device and 6 MVP_D1_DEMO collectors), yet 3 of them (IDs 458-460) carry system_name = 'A1_MVP_B1/MVP_D1'. Restricting counts to devices mounted in system_deployment yields 446 devices, whereas counting all active devices yields 453.",
+      "evidence": [
+        "ev_device_mounting_levels",
+        "ev_unmounted_devices"
+      ]
+    },
+    {
+      "id": "con_device_optional_metadata_empty",
+      "target": "term_deployed_device",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "location",
+        "department",
+        "ip_address",
+        "mac_address",
+        "install_date",
+        "warranty",
+        "responsible_person",
+        "extra_attrs"
+      ],
+      "severity": "info",
+      "scope": "Administrative and network metadata queries on device_deployment",
+      "confidence": "high",
+      "description": "Administrative and network attributes (location, department, ip_address, mac_address, install_date, warranty_expire, responsible_person, contact_phone, extra_attrs, face_plate_id) are NULL across all 453 active devices. Location analysis must use system_deployment or system_name.",
+      "evidence": [
+        "ev_device_optional_fields"
+      ]
+    },
+    {
+      "id": "con_device_status_constant",
+      "target": "map_device_status",
+      "constraint_type": "enum_semantics",
+      "trigger_keywords": [
+        "device status",
+        "online",
+        "offline",
+        "fault",
+        "maintenance",
+        "status=1"
+      ],
+      "severity": "info",
+      "scope": "Interpreting device_deployment.status",
+      "confidence": "high",
+      "description": "Schema comments define status as 1-Online, 2-Offline, 3-Maintenance, 4-Fault, but all 453 active rows currently store status = 1. It reflects static configuration state in MySQL rather than live telemetry health.",
+      "evidence": [
+        "ev_device_optional_fields"
+      ]
+    },
+    {
+      "id": "con_n4_address_namespace_split",
+      "target": "term_mqtt_address",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "n4_address",
+        "all_path",
+        "mqtt",
+        "slot path",
+        "topic",
+        "link device point"
+      ],
+      "severity": "block",
+      "scope": "Linking or comparing address columns across device_deployment and point_deployment",
+      "confidence": "high",
+      "description": "Both device_deployment and point_deployment have a column named n4_address with incompatible formats: point_deployment.n4_address is the 4-segment MQTT topic (13,284 rows) or 3-segment unmounted/<id>/<point> (36 rows) while point_deployment.all_path holds 'slot:/Drivers/...'; device_deployment.n4_address holds 3-segment prefixes (445 rows), 'unmounted/<id>' (7 rows), or 'slot:/...' (device 1). Devices and points connect strictly through device_deploy_id, never through n4_address.",
+      "evidence": [
+        "ev_address_namespace_split"
+      ]
+    },
+    {
+      "id": "con_point_template_orphans_and_null_type",
+      "target": "term_point_template",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "point_template",
+        "device_template",
+        "unused template",
+        "null type",
+        "orphan template"
+      ],
+      "severity": "warning",
+      "scope": "Template catalog inspection and template-level point counts",
+      "confidence": "high",
+      "description": "30 active point_template rows (is_deleted = 0) belong to soft-deleted device_template parents, and 24 of them have type IS NULL (including an Excel-import artifact '6.66667E+11'); zero deployed points reference them. Additionally, 7 of 34 active device templates currently have zero deployed devices.",
+      "evidence": [
+        "ev_template_instantiation",
+        "ev_point_template_orphans"
+      ]
+    },
+    {
+      "id": "con_point_data_type_empty_and_unit_coverage",
+      "target": "term_measurement_unit",
+      "constraint_type": "unit",
+      "trigger_keywords": [
+        "unit",
+        "data_type",
+        "point type",
+        "V",
+        "A",
+        "kW",
+        "kV",
+        "ppm",
+        "Celsius",
+        "°C"
+      ],
+      "severity": "warning",
+      "scope": "Point classification and engineering unit aggregation",
+      "confidence": "high",
+      "description": "point_deployment.data_type is NULL across all 13,320 active points; always use point_deployment.type ('numeric' or 'enum') instead. Only 6,012 points specify one of 17 engineering units while 7,308 points (mostly enum points plus dimensionless counts) have unit = NULL.",
+      "evidence": [
+        "ev_point_deployment_types_units",
+        "ev_point_units_distinct"
+      ]
+    },
+    {
+      "id": "con_point_alarm_code_override",
+      "target": "term_alarm_policy_ref",
+      "constraint_type": "business_rule",
+      "trigger_keywords": [
+        "alarm_code",
+        "override",
+        "inherit",
+        "point_template",
+        "point_deployment",
+        "unmonitored"
+      ],
+      "severity": "info",
+      "scope": "Resolving which alarm policy governs a deployed monitoring point",
+      "confidence": "high",
+      "description": "101 of 13,320 deployed points override or clear the alarm_code inherited from their point_template. Policy assignment for deployed assets must be evaluated from point_deployment.alarm_code (7,804 bound / 5,516 unbound), not inferred solely from point_template.alarm_code.",
+      "evidence": [
+        "ev_alarm_code_equivalence_and_override"
+      ]
+    },
+    {
+      "id": "con_numeric_rule_string_storage_and_empties",
+      "target": "term_numeric_alarm_policy",
+      "constraint_type": "data_quality",
+      "trigger_keywords": [
+        "threshold",
+        "high_value",
+        "low_value",
+        "high_high",
+        "low_low",
+        "deadband",
+        "numeric rule",
+        "empty string"
+      ],
+      "severity": "block",
+      "scope": "Reading thresholds and deadband from alarm_rule_numeric",
+      "confidence": "high",
+      "description": "Thresholds and deadband in alarm_rule_numeric are stored as varchar(50) strings, and rules 100-102 (Current_A_00/01/02) store empty strings '' instead of NULL for unconfigured limits and deadbands. Filter out both NULL and '' before casting non-empty values to numeric types.",
+      "evidence": [
+        "ev_numeric_rule_quality"
+      ]
+    },
+    {
+      "id": "con_numeric_severity_case_and_direction",
+      "target": "term_alarm_severity",
+      "constraint_type": "business_rule",
+      "trigger_keywords": [
+        "severity",
+        "Minor",
+        "Warning",
+        "Major",
+        "Critical",
+        "MAJOR",
+        "CRITICAL",
+        "threshold direction"
+      ],
+      "severity": "warning",
+      "scope": "Filtering or grouping alarm severities in alarm_rule_numeric",
+      "confidence": "high",
+      "description": "alarm_rule_numeric contains mixed-case severity labels ('Major'/'MAJOR', 'Critical'/'CRITICAL') on rules 103-107 alongside Title Case labels elsewhere; normalize case when aggregating by severity. Semantically, high_high/high define upper-bound triggers (>=) and low_low/low define lower-bound triggers (<=).",
+      "evidence": [
+        "ev_numeric_rule_quality"
+      ]
+    },
+    {
+      "id": "con_enum_rule_multi_row_grouping",
+      "target": "term_enum_alarm_policy",
+      "constraint_type": "enum_semantics",
+      "trigger_keywords": [
+        "enum",
+        "enum_value",
+        "enum_meaning",
+        "boolean",
+        "normal state",
+        "severity is null",
+        "alarm_rule_enum"
+      ],
+      "severity": "block",
+      "scope": "Counting or interpreting policies in alarm_rule_enum",
+      "confidence": "high",
+      "description": "Each row in alarm_rule_enum represents one (alarm_name, enum_value) state mapping, not a standalone policy: 892 rows aggregate by alarm_name into 428 policies (416 two-state enum_boolean and 12 multi-state enum up to 14 states). Rows without severity (671/892) denote normal non-alarm states; only 221 rows carry alarm severities, and 211 policy groups act solely as state dictionaries with no alarm severities.",
+      "evidence": [
+        "ev_enum_rule_grouping"
+      ]
+    },
+    {
+      "id": "con_legacy_empty_tables_excluded",
+      "target": "term_alarm_policy",
+      "constraint_type": "scope",
+      "trigger_keywords": [
+        "alarm_rule",
+        "fuxa_device_binding",
+        "empty table",
+        "rbac",
+        "sys_user",
+        "sys_operation_log"
+      ],
+      "severity": "info",
+      "scope": "Database table selection in n4_monitor",
+      "confidence": "high",
+      "description": "alarm_rule and fuxa_device_binding contain 0 rows in the MySQL database and are excluded alongside the 7 RBAC/audit tables (sys_user, sys_group, sys_permission, sys_user_group, sys_group_permission, sys_data_scope, sys_operation_log). Active alarm policies live strictly in alarm_rule_numeric and alarm_rule_enum.",
+      "evidence": [
+        "ev_table_scope_counts"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_table_scope_counts",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT 'system_deployment' AS tbl, COUNT(*) AS total_rows, SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) AS active_rows FROM system_deployment UNION ALL SELECT 'device_template', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM device_template UNION ALL SELECT 'point_template', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM point_template UNION ALL SELECT 'device_deployment', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM device_deployment UNION ALL SELECT 'point_deployment', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM point_deployment UNION ALL SELECT 'alarm_rule_numeric', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM alarm_rule_numeric UNION ALL SELECT 'alarm_rule_enum', COUNT(*), SUM(CASE WHEN is_deleted=0 THEN 1 ELSE 0 END) FROM alarm_rule_enum UNION ALL SELECT 'alarm_rule', COUNT(*), 0 FROM alarm_rule UNION ALL SELECT 'fuxa_device_binding', COUNT(*), 0 FROM fuxa_device_binding",
+      "result": "[{\"tbl\": \"system_deployment\", \"total_rows\": 32, \"active_rows\": 26}, {\"tbl\": \"device_template\", \"total_rows\": 46, \"active_rows\": 34}, {\"tbl\": \"point_template\", \"total_rows\": 1399, \"active_rows\": 1398}, {\"tbl\": \"device_deployment\", \"total_rows\": 456, \"active_rows\": 453}, {\"tbl\": \"point_deployment\", \"total_rows\": 13320, \"active_rows\": 13320}, {\"tbl\": \"alarm_rule_numeric\", \"total_rows\": 108, \"active_rows\": 108}, {\"tbl\": \"alarm_rule_enum\", \"total_rows\": 892, \"active_rows\": 892}, {\"tbl\": \"alarm_rule\", \"total_rows\": 0, \"active_rows\": 0}, {\"tbl\": \"fuxa_device_binding\", \"total_rows\": 0, \"active_rows\": 0}]",
+      "validation_method": "row count and soft-delete distribution audit",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_system_deployment_levels",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT node_level, COUNT(*) AS cnt, GROUP_CONCAT(node_name) AS names FROM system_deployment WHERE is_deleted=0 GROUP BY node_level ORDER BY node_level",
+      "result": "[{\"node_level\": 1, \"cnt\": 3, \"names\": \"A1_MVP,A1_PTU,A1_SLP\"}, {\"node_level\": 2, \"cnt\": 9, \"names\": \"A1_MVP_A1,A1_MVP_B1,A1_PTU_A1,A1_PTU_BS1,A1_SLP_A2C2,A1_SLP_BS1A,A1_SLP_BS1BC,A1_MVP_D1,A1_PTU_IT\"}, {\"node_level\": 3, \"cnt\": 14, \"names\": \"MVP_A1,MVP_B1,PTU_A1,PTUBAM_A1,PTU_BS1,SLP_A2,SLP_C2,SLPBAM_A2C2,SLP_BS1A,SLPBAM_BS1A,SLP_BS1B,SLP_BS1C,SLPBAM_BS1BC,MVP_D1\"}]",
+      "validation_method": "hierarchy level and active node enumeration",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_device_mounting_levels",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT s.node_level, COUNT(*) AS device_cnt FROM device_deployment d LEFT JOIN system_deployment s ON d.nav_node_id = s.node_id AND s.is_deleted=0 WHERE d.is_deleted=0 GROUP BY s.node_level ORDER BY device_cnt DESC",
+      "result": "[{\"node_level\": 3, \"device_cnt\": 446}, {\"node_level\": null, \"device_cnt\": 7}]",
+      "validation_method": "deployment-to-hierarchy join cardinality verification",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_unmounted_devices",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS unmounted_cnt, SUM(CASE WHEN system_name LIKE 'A1_%' THEN 1 ELSE 0 END) AS has_system_name_prefix FROM device_deployment WHERE is_deleted=0 AND nav_node_id IS NULL",
+      "result": "[{\"unmounted_cnt\": 7, \"has_system_name_prefix\": 3}]",
+      "validation_method": "unmounted device identification and system_name consistency check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_device_template_types",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS active_templates, COUNT(DISTINCT device_type) AS distinct_types, COUNT(DISTINCT manufacturer) AS distinct_manufacturers FROM device_template WHERE is_deleted=0",
+      "result": "[{\"active_templates\": 34, \"distinct_types\": 18, \"distinct_manufacturers\": 20}]",
+      "validation_method": "device template category and vendor cardinality check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_template_instantiation",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(DISTINCT dt.device_tmpl_id) AS total_active_templates, COUNT(DISTINCT dd.device_tmpl_id) AS instantiated_templates, COUNT(DISTINCT dt.device_tmpl_id) - COUNT(DISTINCT dd.device_tmpl_id) AS unused_templates FROM device_template dt LEFT JOIN device_deployment dd ON dt.device_tmpl_id = dd.device_tmpl_id AND dd.is_deleted=0 WHERE dt.is_deleted=0",
+      "result": "[{\"total_active_templates\": 34, \"instantiated_templates\": 27, \"unused_templates\": 7}]",
+      "validation_method": "template instantiation coverage check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_device_optional_fields",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS active_devices, SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) AS status_1_cnt, SUM(CASE WHEN location IS NOT NULL OR department IS NOT NULL OR ip_address IS NOT NULL OR extra_attrs IS NOT NULL THEN 1 ELSE 0 END) AS optional_populated_cnt FROM device_deployment WHERE is_deleted=0",
+      "result": "[{\"active_devices\": 453, \"status_1_cnt\": 453, \"optional_populated_cnt\": 0}]",
+      "validation_method": "device status and optional attribute completeness check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_point_template_orphans",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS active_pt_total, SUM(CASE WHEN dt.device_tmpl_id IS NULL THEN 1 ELSE 0 END) AS parent_deleted_cnt, SUM(CASE WHEN pt.type IS NULL THEN 1 ELSE 0 END) AS null_type_cnt FROM point_template pt LEFT JOIN device_template dt ON pt.device_tmpl_id = dt.device_tmpl_id AND dt.is_deleted=0 WHERE pt.is_deleted=0",
+      "result": "[{\"active_pt_total\": 1398, \"parent_deleted_cnt\": 30, \"null_type_cnt\": 24}]",
+      "validation_method": "point template referential integrity and null-type audit",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_point_deployment_types_units",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT type, COUNT(*) AS cnt, SUM(CASE WHEN unit IS NOT NULL THEN 1 ELSE 0 END) AS with_unit, SUM(CASE WHEN data_type IS NOT NULL THEN 1 ELSE 0 END) AS with_data_type FROM point_deployment WHERE is_deleted=0 GROUP BY type ORDER BY cnt DESC",
+      "result": "[{\"type\": \"numeric\", \"cnt\": 7542, \"with_unit\": 6012, \"with_data_type\": 0}, {\"type\": \"enum\", \"cnt\": 5778, \"with_unit\": 0, \"with_data_type\": 0}]",
+      "validation_method": "point type, unit, and data_type completeness check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_point_units_distinct",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(DISTINCT unit) AS distinct_units, GROUP_CONCAT(DISTINCT unit) AS units FROM (SELECT DISTINCT unit FROM point_deployment WHERE is_deleted=0 AND unit IS NOT NULL ORDER BY unit)",
+      "result": "[{\"distinct_units\": 17, \"units\": \"%,A,GB,Hz,KB/s,MB,V,day,h,kV,kVA,kW,kW-hr,kvar,min,ppm,°C\"}]",
+      "validation_method": "distinct physical engineering unit enumeration",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_address_namespace_split",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT SUM(CASE WHEN pd.n4_address LIKE 'unmounted/%' THEN 1 ELSE 0 END) AS pt_unmounted_addr, SUM(CASE WHEN pd.n4_address NOT LIKE 'unmounted/%' THEN 1 ELSE 0 END) AS pt_mqtt_topic_addr, SUM(CASE WHEN pd.all_path LIKE 'slot:/Drivers/%' THEN 1 ELSE 0 END) AS pt_slot_path, (SELECT SUM(CASE WHEN dd.n4_address LIKE 'slot:%' THEN 1 ELSE 0 END) FROM device_deployment dd WHERE dd.is_deleted=0) AS dd_slot_addr, (SELECT SUM(CASE WHEN dd.n4_address LIKE 'unmounted/%' THEN 1 ELSE 0 END) FROM device_deployment dd WHERE dd.is_deleted=0) AS dd_unmounted_addr FROM point_deployment pd WHERE pd.is_deleted=0",
+      "result": "[{\"pt_unmounted_addr\": 36, \"pt_mqtt_topic_addr\": 13284, \"pt_slot_path\": 13320, \"dd_slot_addr\": 1, \"dd_unmounted_addr\": 7}]",
+      "validation_method": "address format divergence check across device_deployment and point_deployment",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_modbus_polling_config",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT address_format, poll_frequency, COUNT(*) AS cnt FROM point_deployment WHERE is_deleted=0 GROUP BY address_format, poll_frequency ORDER BY cnt DESC",
+      "result": "[{\"address_format\": \"modbus\", \"poll_frequency\": \"normal\", \"cnt\": 7676}, {\"address_format\": \"modbus\", \"poll_frequency\": \"fast\", \"cnt\": 5644}]",
+      "validation_method": "telemetry collection protocol and polling frequency verification",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_alarm_code_equivalence_and_override",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT SUM(CASE WHEN pd.alarm_code IS NOT NULL THEN 1 ELSE 0 END) AS points_with_alarm_code, SUM(CASE WHEN pd.alarm_code IN (SELECT alarm_name FROM alarm_rule_numeric WHERE is_deleted=0) THEN 1 ELSE 0 END) AS matched_numeric, SUM(CASE WHEN pd.alarm_code IN (SELECT alarm_name FROM alarm_rule_enum WHERE is_deleted=0) THEN 1 ELSE 0 END) AS matched_enum, SUM(CASE WHEN COALESCE(pd.alarm_code,'') != COALESCE(pt.alarm_code,'') THEN 1 ELSE 0 END) AS template_overrides FROM point_deployment pd JOIN point_template pt ON pd.point_tmpl_id = pt.point_tmpl_id WHERE pd.is_deleted=0",
+      "result": "[{\"points_with_alarm_code\": 7804, \"matched_numeric\": 2287, \"matched_enum\": 5517, \"template_overrides\": 101}]",
+      "validation_method": "alarm_code to alarm_name referential equivalence and override check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_device_alarm_code_usage",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS devices_with_alarm_code, SUM(CASE WHEN alarm_code IN (SELECT alarm_name FROM alarm_rule_enum WHERE is_deleted=0) THEN 1 ELSE 0 END) AS matched_enum FROM device_deployment WHERE is_deleted=0 AND alarm_code IS NOT NULL",
+      "result": "[{\"devices_with_alarm_code\": 418, \"matched_enum\": 418}]",
+      "validation_method": "device-level alarm_code resolution check",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_numeric_rule_quality",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS numeric_rules, SUM(CASE WHEN high_value='' OR low_value='' OR deadband='' THEN 1 ELSE 0 END) AS empty_string_rows, SUM(CASE WHEN high_severity IN ('MAJOR','CRITICAL') OR high_high_severity IN ('MAJOR','CRITICAL') THEN 1 ELSE 0 END) AS uppercase_severity_rows FROM alarm_rule_numeric WHERE is_deleted=0",
+      "result": "[{\"numeric_rules\": 108, \"empty_string_rows\": 3, \"uppercase_severity_rows\": 5}]",
+      "validation_method": "numeric threshold string format and severity casing audit",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    },
+    {
+      "id": "ev_enum_rule_grouping",
+      "source": "n4_monitor (local MySQL snapshot 2026-11-08)",
+      "query": "SELECT COUNT(*) AS total_rows, COUNT(DISTINCT alarm_name) AS policy_groups, SUM(CASE WHEN severity IS NULL THEN 1 ELSE 0 END) AS normal_state_rows, SUM(CASE WHEN severity IS NOT NULL THEN 1 ELSE 0 END) AS alarm_state_rows FROM alarm_rule_enum WHERE is_deleted=0",
+      "result": "[{\"total_rows\": 892, \"policy_groups\": 428, \"normal_state_rows\": 671, \"alarm_state_rows\": 221}]",
+      "validation_method": "enum state row grouping and normal vs alarm severity split",
+      "timestamp": "2026-12-04T01:57:37+08:00"
+    }
+  ]
+}
