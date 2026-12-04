@@ -20,7 +20,8 @@ final class PocFiles {
     }
 
     static void writeCsv(Path path, List<String> headers, List<? extends List<?>> rows) throws IOException {
-        var csv = new StringBuilder(csvRow(headers)).append('\n');
+        // Excel uses the BOM to recognize UTF-8 when opening CSV files directly.
+        var csv = new StringBuilder("\uFEFF").append(csvRow(headers)).append('\n');
         rows.forEach(row -> csv.append(csvRow(row)).append('\n'));
         write(path, csv.toString());
     }

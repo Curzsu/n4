@@ -2,6 +2,7 @@ package com.n4monitor.poc.nl2sql;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -15,6 +16,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class Nl2SqlPocTest {
+    @Test
+    void writesUtf8BomBeforeCsvHeader(@TempDir Path directory) throws IOException {
+        Path report = directory.resolve("report.csv");
+        String question = "\u6d4b\u70b9";
+
+        PocFiles.writeCsv(report, List.of("question"), List.of(List.of(question)));
+
+        assertThat(Files.readString(report)).isEqualTo("\uFEFF\"question\"\n\"" + question + "\"\n");
+    }
+
     @Test
     void extractsOneReadOnlyStatementFromFencedOutput() {
         assertThat(ReadOnlySql.extract("Result:\n```sql\n-- explanation\nWITH c AS (SELECT ';' AS value) SELECT value FROM c;\n```"))
