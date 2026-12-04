@@ -100,14 +100,21 @@ public final class Nl2SqlPoc {
     }
 
     static Attempt generate(String question, String context, OpenAiClient model) throws InterruptedException {
-        long start = System.nanoTime();
-        Integer tokens = null;
-        try {
-            var response = model.generate(SYSTEM_PROMPT, "Context:\n" + context + "\nQuestion:\n" + question);
-            tokens = response.tokens();
-            return new Attempt(ReadOnlySql.extract(response.text()), null, null, elapsed(start), tokens);
-        } catch (IOException | RuntimeException failure) {
-            return new Attempt(null, null, error(failure), elapsed(start), tokens);
+        long latency = 0;
+        for (int retries = 0; ; retries++) {
+            model.awaitChatSlot();
+            long start = System.nanoTime();
+            Integer tokens = null;
+            try {
+                var response = model.generate(SYSTEM_PROMPT, "Context:\n" + context + "\nQuestion:\n" + question);
+                tokens = response.tokens();
+                return new Attempt(ReadOnlySql.extract(response.text()), null, null, latency + elapsed(start), tokens);
+            } catch (IOException | RuntimeException failure) {
+                latency += elapsed(start);
+                if (!(failure instanceof OpenAiClient.HttpFailure httpFailure) || !model.scheduleRetry(httpFailure, retries)) {
+                    return new Attempt(null, null, error(failure), latency, tokens);
+                }
+            }
         }
     }
 

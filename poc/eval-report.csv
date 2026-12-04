@@ -1,0 +1,366 @@
+"question_id","question","category","retrieved_terms","seed_tables","baseline_tables","graph_path","graph_added_tables","baseline_sql","graph_sql","baseline_correct","graph_correct","baseline_error","graph_error","baseline_latency_ms","graph_latency_ms","baseline_tokens","graph_tokens","baseline_path_correct","graph_path_correct","missing_bridge_tables","review_required"
+"Q01","各部署层级分别有多少个启用中的部署节点？","single","[""term_monitoring_point"",""term_deployed_device"",""term_deployed_device_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.nav_node_id,
+    COUNT(t1.device_deploy_id) AS deployed_device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0
+GROUP BY t1.nav_node_id","SELECT 
+    t1.nav_node_id,
+    COUNT(t1.device_deploy_id) AS deployed_device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0
+GROUP BY t1.nav_node_id","false","false","Result differs from ground truth","Result differs from ground truth","4868","1077","2159","2191","","","[]","true"
+"Q02","每个设备类型有多少个有效设备模板？","single","[""term_device_type"",""term_deployed_device"",""term_template_instantiation_count""]","[""device_template"",""device_deployment""]","[""device_template"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_instantiates_template"",""leftTable"":""device_deployment"",""leftColumn"":""device_tmpl_id"",""rightTable"":""device_template"",""rightColumn"":""device_tmpl_id"",""operator"":""=""}]}]","[]","SELECT 
+    t.device_type, 
+    COUNT(t.device_tmpl_id) AS template_count
+FROM device_template t
+WHERE t.is_deleted = 0
+GROUP BY t.device_type","SELECT 
+    t.device_type, 
+    COUNT(t.device_tmpl_id) AS template_count
+FROM device_template t
+WHERE t.is_deleted = 0
+GROUP BY t.device_type","true","true","","","2144","1091","1876","1908","","","[]","false"
+"Q03","不同轮询频率下各有多少个有效测点？","single","[""term_monitoring_point"",""term_alarm_coverage_rate"",""term_poll_frequency""]","[""point_deployment""]","[""point_deployment""]","[]","[]","SELECT 
+    poll_frequency, 
+    COUNT(*) AS monitoring_point_count
+FROM 
+    point_deployment
+WHERE 
+    is_deleted = 0
+GROUP BY 
+    poll_frequency","SELECT 
+    poll_frequency, 
+    COUNT(*) AS point_count
+FROM 
+    point_deployment
+WHERE 
+    is_deleted = 0
+GROUP BY 
+    poll_frequency","true","true","","","4490","1767","1193","1203","","","[]","false"
+"Q04","统计尚未挂载到部署节点的有效设备数。","constraint","[""term_deployed_device"",""term_deployed_device_count"",""term_template_instantiation_count""]","[""device_deployment""]","[""device_deployment""]","[]","[]","SELECT COUNT(*) AS unmounted_device_count
+FROM device_deployment
+WHERE is_deleted = 0
+  AND nav_node_id IS NULL","SELECT count(*) 
+FROM device_deployment 
+WHERE is_deleted = 0 
+  AND nav_node_id IS NULL","true","true","","","2418","1697","1556","1565","","","[]","false"
+"Q05","有效枚举告警配置共有多少种规则名称，其中有多少种至少包含一条有严重等级的状态配置？","constraint","[""term_numeric_alarm_policy"",""term_enum_alarm_policy"",""term_alarm_severity""]","[""alarm_rule_numeric"",""alarm_rule_enum""]","[""alarm_rule_numeric"",""alarm_rule_enum""]","[{""target"":""alarm_rule_enum"",""edges"":[{""relationId"":""rel_alarm_code_equiv_name"",""leftTable"":""point_deployment"",""leftColumn"":""alarm_code"",""rightTable"":""alarm_rule_numeric"",""rightColumn"":""alarm_name"",""operator"":""=""},{""relationId"":""rel_alarm_code_equiv_name"",""leftTable"":""point_deployment"",""leftColumn"":""alarm_code"",""rightTable"":""alarm_rule_enum"",""rightColumn"":""alarm_name"",""operator"":""=""}]}]","[""point_deployment""]","SELECT 
+    COUNT(DISTINCT alarm_name) AS total_policy_groups,
+    COUNT(DISTINCT CASE WHEN severity IS NOT NULL AND severity <> '' THEN alarm_name END) AS policies_with_severity
+FROM alarm_rule_enum
+WHERE is_deleted = 0","SELECT 
+    COUNT(DISTINCT alarm_name) AS total_enum_rules,
+    COUNT(DISTINCT CASE WHEN severity IS NOT NULL AND severity <> '' THEN alarm_name END) AS rules_with_severity
+FROM alarm_rule_enum
+WHERE is_deleted = 0","true","true","","","3388","2969","2119","2633","","","[]","false"
+"Q06","分别统计有效数值告警规则中未配置高高限、高限、低限、低低限的规则数。NULL 和空字符串都视为未配置。","constraint","[""term_numeric_alarm_policy"",""term_enum_alarm_policy"",""term_alarm_severity""]","[""alarm_rule_numeric"",""alarm_rule_enum""]","[""alarm_rule_numeric"",""alarm_rule_enum""]","[{""target"":""alarm_rule_enum"",""edges"":[{""relationId"":""rel_alarm_code_equiv_name"",""leftTable"":""point_deployment"",""leftColumn"":""alarm_code"",""rightTable"":""alarm_rule_numeric"",""rightColumn"":""alarm_name"",""operator"":""=""},{""relationId"":""rel_alarm_code_equiv_name"",""leftTable"":""point_deployment"",""leftColumn"":""alarm_code"",""rightTable"":""alarm_rule_enum"",""rightColumn"":""alarm_name"",""operator"":""=""}]}]","[""point_deployment""]","SELECT
+  SUM(CASE WHEN high_high_value IS NULL OR high_high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high_high,
+  SUM(CASE WHEN high_value IS NULL OR high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high,
+  SUM(CASE WHEN low_value IS NULL OR low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low,
+  SUM(CASE WHEN low_low_value IS NULL OR low_low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low_low
+FROM alarm_rule_numeric
+WHERE is_deleted = 0","SELECT 
+    SUM(CASE WHEN high_high_value IS NULL OR high_high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high_high,
+    SUM(CASE WHEN high_value IS NULL OR high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high,
+    SUM(CASE WHEN low_value IS NULL OR low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low,
+    SUM(CASE WHEN low_low_value IS NULL OR low_low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low_low
+FROM alarm_rule_numeric
+WHERE is_deleted = 0","true","true","","","3219","2368","2221","2736","","","[]","false"
+"Q07","逐个有效设备模板统计有效设备实例数，保留未被实例化的模板。返回模板 ID、名称和实例数。","direct","[""term_mqtt_address"",""term_template_instantiation_count"",""term_deployed_device_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.device_tmpl_id,
+    t1.device_tmpl_name,
+    COUNT(d.device_deploy_id) AS instantiation_count
+FROM (
+    SELECT DISTINCT device_tmpl_id, device_tmpl_name 
+    FROM device_template 
+    WHERE is_deleted = 0
+) t1
+LEFT JOIN device_deployment d 
+    ON t1.device_tmpl_id = d.device_tmpl_id 
+    AND d.is_deleted = 0
+GROUP BY t1.device_tmpl_id, t1.device_tmpl_name","SELECT 
+    t1.device_tmpl_id,
+    t1.device_tmpl_name,
+    COUNT(d.device_deploy_id) AS instantiation_count
+FROM 
+    device_template AS t1
+LEFT JOIN 
+    device_deployment AS d ON t1.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0
+WHERE 
+    t1.is_deleted = 0
+GROUP BY 
+    t1.device_tmpl_id, 
+    t1.device_tmpl_name","true","true","","","2689","1678","1825","1847","","","[]","false"
+"Q08","列出挂载有效设备数量最多的 5 个有效三级部署节点。返回节点 ID、节点名和设备数，数量相同时按节点 ID 升序。","direct","[""term_mqtt_address"",""term_template_instantiation_count"",""term_deployed_device""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.nav_node_id AS nav_node_id,
+    t1.nav_node_id AS nav_node_name,
+    COUNT(t1.device_deploy_id) AS device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0 
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id
+ORDER BY device_count DESC, t1.nav_node_id ASC
+LIMIT 5","SELECT 
+    t1.nav_node_id AS node_id,
+    t1.nav_node_name AS node_name,
+    COUNT(t2.device_deploy_id) AS device_count
+FROM (
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+    SELECT nav_node_id, CAST(nav_node_id AS CHAR) AS nav_node_name
+    FROM device_deployment
+    WHERE is_deleted = 0 AND nav_node_id IS NOT NULL
+    GROUP BY nav_node_id
+) t1
+JOIN device_deployment t2 ON t2.nav_node_id = t1.nav_node_id AND t2.is_deleted = 0
+GROUP BY t1.nav_node_id, t1.nav_node_name
+ORDER BY device_count DESC, t1.nav_node_id ASC
+LIMIT 5","false","false","Result differs from ground truth","Result differs from ground truth","2692","3438","2426","2984","","","[]","true"
+"Q09","有效测点按已绑定的有效数值告警规则分组，统计每条规则配置覆盖多少个测点。返回规则名称和测点数。","direct","[""term_alarm_coverage_rate"",""term_enum_alarm_policy"",""term_monitoring_point""]","[""alarm_rule_enum"",""point_deployment""]","[""alarm_rule_enum"",""point_deployment""]","[{""target"":""point_deployment"",""edges"":[{""relationId"":""rel_alarm_code_equiv_name"",""leftTable"":""point_deployment"",""leftColumn"":""alarm_code"",""rightTable"":""alarm_rule_enum"",""rightColumn"":""alarm_name"",""operator"":""=""}]}]","[]","SELECT 
+    t1.alarm_code AS alarm_name,
+    COUNT(t1.point_deploy_id) AS point_count
+FROM 
+    point_deployment AS t1
+WHERE 
+    t1.is_deleted = 0
+    AND t1.alarm_code IS NOT NULL
+GROUP BY 
+    t1.alarm_code","SELECT 
+    t1.alarm_code AS alarm_name,
+    COUNT(t1.point_deploy_id) AS point_count
+FROM 
+    point_deployment AS t1
+JOIN 
+    alarm_rule_enum AS t2 
+    ON t1.alarm_code = t2.alarm_name
+WHERE 
+    t1.is_deleted = 0 
+    AND t2.is_deleted = 0
+    AND t1.alarm_code IS NOT NULL
+GROUP BY 
+    t1.alarm_code","false","false","Result reached the comparison row cap","Result reached the comparison row cap","2081","4367","1637","1711","","","[]","true"
+"Q10","逐个三级部署节点统计通过有效设备挂载的有效测点数量，只列出有测点的节点。返回节点 ID、节点名和测点数。","multi_hop","[""term_monitoring_point"",""term_mqtt_address"",""term_deployed_device_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.nav_node_id,
+    t1.system_name AS node_name,
+    COUNT(t2.point_deploy_id) AS point_count
+FROM device_deployment t1
+JOIN point_deployment t2 
+  ON t1.device_deploy_id = t2.device_deploy_id 
+  AND t2.is_deleted = 0
+WHERE t1.is_deleted = 0 
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id, t1.system_name
+HAVING COUNT(t2.point_deploy_id) > 0","SELECT 
+    t1.nav_node_id,
+    t1.system_name AS node_name,
+    COUNT(t2.point_deploy_id) AS point_count
+FROM device_deployment t1
+JOIN point_deployment t2 
+  ON t1.device_deploy_id = t2.device_deploy_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id, t1.system_name
+HAVING COUNT(t2.point_deploy_id) > 0","false","false","Result differs from ground truth","Result differs from ground truth","5640","1330","2010","2041","false","false","[]","true"
+"Q11","按三级部署节点和设备模板的设备类型统计有效设备实例数，只统计有效节点和有效模板。返回节点 ID、设备类型和数量。 最多返回前 100 行，按节点 ID 和设备类型升序。","multi_hop","[""term_deployed_device_count"",""term_mqtt_address"",""term_template_instantiation_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.nav_node_id, 
+    t1.device_type, 
+    COUNT(*) AS instance_count
+FROM (
+    SELECT 
+        d.nav_node_id,
+        d.device_deploy_id,
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+         
+        d.device_tmpl_id AS device_type
+    FROM device_deployment d
+    WHERE d.is_deleted = 0 
+      AND d.nav_node_id IS NOT NULL
+) t1
+GROUP BY t1.nav_node_id, t1.device_type
+ORDER BY t1.nav_node_id ASC, t1.device_type ASC
+LIMIT 100","SELECT 
+    t1.nav_node_id, 
+    t2.type AS device_type, 
+    COUNT(*) AS template_instantiation_count
+FROM device_deployment t1
+JOIN device_template t2 ON t1.device_tmpl_id = t2.device_tmpl_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+GROUP BY t1.nav_node_id, t2.type
+ORDER BY t1.nav_node_id ASC, t2.type ASC
+LIMIT 100","false","false","Result differs from ground truth","SQLSyntaxErrorException: Unknown column 't2.type' in 'field list'","4674","1534","2392","1878","false","false","[]","true"
+"Q12","每个有效三级部署节点有多少个有效测点绑定了有效的数值告警规则？只列出存在此类测点的节点，返回节点 ID 和去重测点数。","multi_hop","[""term_monitoring_point"",""term_mqtt_address"",""term_alarm_coverage_rate""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.device_deploy_id,
+    COUNT(DISTINCT t1.point_deploy_id) AS point_count
+FROM point_deployment AS t1
+JOIN device_deployment AS t2 
+  ON t1.device_deploy_id = t2.device_deploy_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+  AND t1.alarm_code IS NOT NULL 
+  AND t1.alarm_code <> ''
+GROUP BY t1.device_deploy_id
+ORDER BY point_count DESC, t1.device_deploy_id ASC","SELECT 
+    t1.device_deploy_id,
+    COUNT(DISTINCT t1.point_deploy_id) AS distinct_point_count
+FROM point_deployment AS t1
+INNER JOIN device_deployment AS t2 
+    ON t1.device_deploy_id = t2.device_deploy_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+  AND t1.alarm_code IS NOT NULL
+  AND t1.alarm_code != ''
+GROUP BY t1.device_deploy_id","false","false","Result reached the comparison row cap","Result reached the comparison row cap","5650","1544","2080","2097","false","false","[]","true"
+"Q13","按有效三级部署节点统计设备级通信枚举策略的覆盖设备数。同一设备只计一次，只列出有覆盖的节点，返回节点 ID 和设备数。","multi_hop","[""term_deployed_device_count"",""term_mqtt_address"",""term_monitoring_point_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.nav_node_id, 
+    COUNT(DISTINCT t1.device_deploy_id) AS device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0 
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id
+HAVING COUNT(DISTINCT t1.device_deploy_id) > 0","SELECT 
+    t1.nav_node_id, 
+    COUNT(DISTINCT t1.device_deploy_id) AS device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0 
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id
+HAVING COUNT(DISTINCT t1.device_deploy_id) > 0","false","false","Result differs from ground truth","Result differs from ground truth","1189","978","1807","1838","false","false","[]","true"
+"Q14","按有效设备模板统计其实例下的有效枚举测点数，只列出有枚举测点的模板。返回模板 ID 和测点数。","multi_hop","[""term_mqtt_address"",""term_template_instantiation_count"",""term_deployed_device_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.device_tmpl_id AS device_tmpl_id,
+    COUNT(t2.point_deploy_id) AS point_count
+FROM 
+    device_deployment t1
+JOIN 
+    point_deployment t2 ON t1.device_deploy_id = t2.device_deploy_id
+WHERE 
+    t1.is_deleted = 0 
+    AND t2.is_deleted = 0 
+    AND t2.data_type = 'enum'
+GROUP BY 
+    t1.device_tmpl_id
+HAVING 
+    COUNT(t2.point_deploy_id) > 0","SELECT 
+    t1.device_tmpl_id AS template_id,
+    COUNT(t2.point_deploy_id) AS point_count
+FROM 
+    device_deployment AS t1
+JOIN 
+    point_deployment AS t2 ON t1.device_deploy_id = t2.device_deploy_id
+WHERE 
+    t1.is_deleted = 0
+    AND t2.is_deleted = 0
+    AND t2.data_type = 'enum'
+GROUP BY 
+    t1.device_tmpl_id
+HAVING 
+    COUNT(t2.point_deploy_id) > 0","false","false","Result differs from ground truth","Result differs from ground truth","2577","2622","1840","1870","false","false","[]","true"
+"Q15","按有效设备模板统计其实例下的有效测点绑定了几种有效数值告警规则。只列出有绑定的模板，返回模板 ID 和不同规则名称的数量。","multi_hop","[""term_mqtt_address"",""term_template_instantiation_count"",""term_device_type""]","[""point_deployment"",""device_deployment"",""device_template""]","[""point_deployment"",""device_deployment"",""device_template""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]},{""target"":""device_template"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""},{""relationId"":""rel_device_instantiates_template"",""leftTable"":""device_deployment"",""leftColumn"":""device_tmpl_id"",""rightTable"":""device_template"",""rightColumn"":""device_tmpl_id"",""operator"":""=""}]}]","[]","SELECT 
+    t.device_tmpl_id,
+    COUNT(DISTINCT p.alarm_code) AS distinct_alarm_count
+FROM device_template t
+JOIN device_deployment d ON t.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0
+JOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id AND p.is_deleted = 0
+WHERE t.is_deleted = 0 
+  AND p.alarm_code IS NOT NULL 
+  AND p.alarm_code <> ''
+GROUP BY t.device_tmpl_id
+HAVING COUNT(DISTINCT p.alarm_code) > 0","SELECT 
+    t.device_tmpl_id,
+    COUNT(DISTINCT p.alarm_code) AS alarm_rule_count
+FROM device_template t
+JOIN device_deployment d ON t.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0
+JOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id AND p.is_deleted = 0
+WHERE t.is_deleted = 0
+  AND p.alarm_code IS NOT NULL
+  AND p.alarm_code <> ''
+GROUP BY t.device_tmpl_id
+HAVING COUNT(DISTINCT p.alarm_code) > 0","false","false","Result differs from ground truth","Result differs from ground truth","2092","6002","2223","2273","false","false","[]","true"
+"Q16","逐个有效三级部署节点统计其有效设备所用的有效设备模板一共定义了多少个不同的有效点位模板。只列出有点位模板的节点，返回节点 ID 和点位模板数。","multi_hop","[""term_mqtt_address"",""term_template_instantiation_count"",""term_monitoring_point""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    d.nav_node_id,
+    COUNT(DISTINCT p.point_tmpl_id) AS point_template_count
+FROM device_deployment d
+JOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id
+WHERE d.is_deleted = 0 
+  AND p.is_deleted = 0 
+  AND d.nav_node_id IS NOT NULL
+GROUP BY d.nav_node_id
+HAVING COUNT(DISTINCT p.point_tmpl_id) > 0","SELECT 
+    t1.nav_node_id, 
+    COUNT(DISTINCT t2.point_tmpl_id) AS point_tmpl_count
+FROM device_deployment t1
+JOIN point_deployment t2 ON t1.device_deploy_id = t2.device_deploy_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+  AND t1.nav_node_id IS NOT NULL
+GROUP BY t1.nav_node_id
+HAVING COUNT(DISTINCT t2.point_tmpl_id) > 0","false","false","Result differs from ground truth","Result differs from ground truth","1482","1581","1976","2018","false","false","[""device_template""]","true"
+"Q17","按有效设备模板统计有多少个有效设备实例绑定了有效通信枚举策略。只列出有绑定的模板，返回模板 ID 和去重设备数。","multi_hop","[""term_mqtt_address"",""term_template_instantiation_count"",""term_deployed_device_count""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    t1.device_tmpl_id,
+    COUNT(DISTINCT t1.device_deploy_id) AS device_count
+FROM device_deployment t1
+WHERE t1.is_deleted = 0
+  AND t1.alarm_code IS NOT NULL
+  AND t1.alarm_code <> ''
+GROUP BY t1.device_tmpl_id","SELECT 
+    t1.device_tmpl_id,
+    COUNT(DISTINCT t1.device_deploy_id) AS device_count
+FROM device_deployment AS t1
+WHERE t1.is_deleted = 0
+  AND t1.alarm_code IS NOT NULL
+  AND t1.alarm_code <> ''
+GROUP BY t1.device_tmpl_id","true","true","","","1152","1176","1778","1811","false","false","[]","true"
+"Q18","按点位模板统计绑定了有效数值告警规则的有效实例测点数。返回点位模板 ID 和去重测点数，取数量最多的 20 个，数量相同时按模板 ID 升序。","multi_hop","[""term_monitoring_point"",""term_mqtt_address"",""term_alarm_coverage_rate""]","[""point_deployment"",""device_deployment""]","[""point_deployment"",""device_deployment""]","[{""target"":""device_deployment"",""edges"":[{""relationId"":""rel_device_has_point"",""leftTable"":""point_deployment"",""leftColumn"":""device_deploy_id"",""rightTable"":""device_deployment"",""rightColumn"":""device_deploy_id"",""operator"":""=""}]}]","[]","SELECT 
+    point_tmpl_id, 
+    COUNT(DISTINCT point_deploy_id) AS point_count
+FROM 
+    point_deployment
+WHERE 
+    is_deleted = 0 
+    AND alarm_code IS NOT NULL 
+    AND alarm_code <> ''
+GROUP BY 
+    point_tmpl_id
+ORDER BY 
+    point_count DESC, 
+    point_tmpl_id ASC
+LIMIT 20","SELECT 
+    t1.point_tmpl_id,
+    COUNT(DISTINCT t1.point_deploy_id) AS point_count
+FROM point_deployment t1
+JOIN device_deployment t2 
+    ON t1.device_deploy_id = t2.device_deploy_id
+WHERE t1.is_deleted = 0 
+  AND t2.is_deleted = 0
+  AND t1.alarm_code IS NOT NULL 
+  AND t1.alarm_code <> ''
+GROUP BY t1.point_tmpl_id
+ORDER BY point_count DESC, t1.point_tmpl_id ASC
+LIMIT 20","false","false","Result differs from ground truth","Result differs from ground truth","1966","2839","2047","2126","false","false","[]","true"

@@ -13,9 +13,23 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 final class OpenAiClient {
     record Answer(String text, Integer tokens) { }
+
+    static final class HttpFailure extends IOException {
+        private final int status;
+        private final long retryDelaySeconds;
+
+        private HttpFailure(String path, HttpResponse<?> response) {
+            super(path + " returned HTTP " + response.statusCode());
+            status = response.statusCode();
+            retryDelaySeconds = response.headers().firstValue("Retry-After")
+                    .filter(value -> value.matches("\\d{1,9}")).map(Long::parseLong)
+                    .orElse(status == 429 ? 15L : 3L);
+        }
+    }
 
     private record Endpoint(String baseUrl, String key, String model) {
         private Endpoint {
@@ -32,10 +46,17 @@ final class OpenAiClient {
     private final ObjectMapper json;
     private final Endpoint chat;
     private final Endpoint embedding;
+    private final long chatIntervalNanos;
+    private long nextChatStart = System.nanoTime();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     OpenAiClient(Environment environment, ObjectMapper json) {
         this.json = json;
+        long intervalMs = environment.getProperty("NL2SQL_CHAT_MIN_INTERVAL_MS", Long.class, 0L);
+        if (intervalMs < 0 || intervalMs > 60_000) {
+            throw new IllegalArgumentException("NL2SQL_CHAT_MIN_INTERVAL_MS must be between 0 and 60000");
+        }
+        chatIntervalNanos = TimeUnit.MILLISECONDS.toNanos(intervalMs);
         String base = environment.getProperty("BASE_URL", "");
         String key = environment.getProperty("API_KEY", "");
         String embeddingBase = environment.getProperty("EMBEDDING_BASE_URL", "");
@@ -50,6 +71,24 @@ final class OpenAiClient {
 
     String embeddingIdentity() {
         return embedding.baseUrl() + "\n" + embedding.model();
+    }
+
+    void awaitChatSlot() throws InterruptedException {
+        long remaining = nextChatStart - System.nanoTime();
+        if (remaining > 0) {
+            Thread.sleep(Duration.ofNanos(remaining));
+        }
+        nextChatStart = System.nanoTime() + chatIntervalNanos;
+    }
+
+    boolean scheduleRetry(HttpFailure failure, int retries) {
+        if (chatIntervalNanos == 0 || retries >= 2 || failure.retryDelaySeconds > 60
+                || failure.status != 429 && failure.status != 503) {
+            return false;
+        }
+        nextChatStart = Math.max(nextChatStart, System.nanoTime() + TimeUnit.SECONDS.toNanos(failure.retryDelaySeconds));
+        System.err.printf("Chat request returned HTTP %d; scheduling retry %d of 2.%n", failure.status, retries + 1);
+        return true;
     }
 
     List<double[]> embeddings(List<String> input) throws IOException, InterruptedException {
@@ -91,7 +130,7 @@ final class OpenAiClient {
         }
         var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() / 100 != 2) {
-            throw new IOException(path + " returned HTTP " + response.statusCode());
+            throw new HttpFailure(path, response);
         }
         return json.readTree(response.body());
     }

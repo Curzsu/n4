@@ -1,0 +1,928 @@
+{
+  "run": {
+    "chat_provider": "Google Gemini",
+    "chat_model": "gemini-3.5-flash-lite",
+    "embedding_provider": "Ollama (local)",
+    "embedding_model": "bge-m3:latest",
+    "embedding_model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+    "temperature": 0,
+    "minimum_chat_interval_ms": 5000,
+    "maximum_chat_retries": 2,
+    "recovered_chat_http_503": 1,
+    "terminal_chat_http_failures": 0
+  },
+  "top_k": 3,
+  "summary": {
+    "graph": {
+      "questions": 18,
+      "generation_success_rate": 1.0,
+      "execution_success_rate": 0.9444444444444444,
+      "result_accuracy": 0.3888888888888889,
+      "multi_hop_cases": 9,
+      "multi_hop_join_path_accuracy": 0.0,
+      "required_missing_bridges": 1,
+      "bridge_completion_rate": 0.0,
+      "mean_latency_ms": 2225.4444444444443,
+      "timed_cases": 18,
+      "total_chat_tokens": 36730,
+      "token_reported_cases": 18
+    },
+    "baseline": {
+      "questions": 18,
+      "generation_success_rate": 1.0,
+      "execution_success_rate": 1.0,
+      "result_accuracy": 0.3888888888888889,
+      "multi_hop_cases": 9,
+      "multi_hop_join_path_accuracy": 0.0,
+      "required_missing_bridges": 1,
+      "bridge_completion_rate": 0.0,
+      "mean_latency_ms": 3022.8333333333335,
+      "timed_cases": 18,
+      "total_chat_tokens": 35165,
+      "token_reported_cases": 18
+    }
+  },
+  "diagnostics": {
+    "multi_hop_cases_with_all_gold_terminal_tables_recalled": 0,
+    "multi_hop_cases": 9
+  },
+  "cases": [
+    {
+      "question_id": "Q01",
+      "question": "各部署层级分别有多少个启用中的部署节点？",
+      "category": "single",
+      "retrieved_terms": [
+        "term_monitoring_point",
+        "term_deployed_device",
+        "term_deployed_device_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.nav_node_id,\n    COUNT(t1.device_deploy_id) AS deployed_device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0\nGROUP BY t1.nav_node_id",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 4868,
+      "baseline_tokens": 2159,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    t1.nav_node_id,\n    COUNT(t1.device_deploy_id) AS deployed_device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0\nGROUP BY t1.nav_node_id",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 1077,
+      "graph_tokens": 2191,
+      "graph_path_correct": null,
+      "review_required": true
+    },
+    {
+      "question_id": "Q02",
+      "question": "每个设备类型有多少个有效设备模板？",
+      "category": "single",
+      "retrieved_terms": [
+        "term_device_type",
+        "term_deployed_device",
+        "term_template_instantiation_count"
+      ],
+      "seed_tables": [
+        "device_template",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "device_template",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_instantiates_template",
+              "leftTable": "device_deployment",
+              "leftColumn": "device_tmpl_id",
+              "rightTable": "device_template",
+              "rightColumn": "device_tmpl_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t.device_type, \n    COUNT(t.device_tmpl_id) AS template_count\nFROM device_template t\nWHERE t.is_deleted = 0\nGROUP BY t.device_type",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 2144,
+      "baseline_tokens": 1876,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    t.device_type, \n    COUNT(t.device_tmpl_id) AS template_count\nFROM device_template t\nWHERE t.is_deleted = 0\nGROUP BY t.device_type",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 1091,
+      "graph_tokens": 1908,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q03",
+      "question": "不同轮询频率下各有多少个有效测点？",
+      "category": "single",
+      "retrieved_terms": [
+        "term_monitoring_point",
+        "term_alarm_coverage_rate",
+        "term_poll_frequency"
+      ],
+      "seed_tables": [
+        "point_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment"
+      ],
+      "graph_path": [],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    poll_frequency, \n    COUNT(*) AS monitoring_point_count\nFROM \n    point_deployment\nWHERE \n    is_deleted = 0\nGROUP BY \n    poll_frequency",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 4490,
+      "baseline_tokens": 1193,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    poll_frequency, \n    COUNT(*) AS point_count\nFROM \n    point_deployment\nWHERE \n    is_deleted = 0\nGROUP BY \n    poll_frequency",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 1767,
+      "graph_tokens": 1203,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q04",
+      "question": "统计尚未挂载到部署节点的有效设备数。",
+      "category": "constraint",
+      "retrieved_terms": [
+        "term_deployed_device",
+        "term_deployed_device_count",
+        "term_template_instantiation_count"
+      ],
+      "seed_tables": [
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "device_deployment"
+      ],
+      "graph_path": [],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT COUNT(*) AS unmounted_device_count\nFROM device_deployment\nWHERE is_deleted = 0\n  AND nav_node_id IS NULL",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 2418,
+      "baseline_tokens": 1556,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT count(*) \nFROM device_deployment \nWHERE is_deleted = 0 \n  AND nav_node_id IS NULL",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 1697,
+      "graph_tokens": 1565,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q05",
+      "question": "有效枚举告警配置共有多少种规则名称，其中有多少种至少包含一条有严重等级的状态配置？",
+      "category": "constraint",
+      "retrieved_terms": [
+        "term_numeric_alarm_policy",
+        "term_enum_alarm_policy",
+        "term_alarm_severity"
+      ],
+      "seed_tables": [
+        "alarm_rule_numeric",
+        "alarm_rule_enum"
+      ],
+      "baseline_tables": [
+        "alarm_rule_numeric",
+        "alarm_rule_enum"
+      ],
+      "graph_path": [
+        {
+          "target": "alarm_rule_enum",
+          "edges": [
+            {
+              "relationId": "rel_alarm_code_equiv_name",
+              "leftTable": "point_deployment",
+              "leftColumn": "alarm_code",
+              "rightTable": "alarm_rule_numeric",
+              "rightColumn": "alarm_name",
+              "operator": "="
+            },
+            {
+              "relationId": "rel_alarm_code_equiv_name",
+              "leftTable": "point_deployment",
+              "leftColumn": "alarm_code",
+              "rightTable": "alarm_rule_enum",
+              "rightColumn": "alarm_name",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [
+        "point_deployment"
+      ],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    COUNT(DISTINCT alarm_name) AS total_policy_groups,\n    COUNT(DISTINCT CASE WHEN severity IS NOT NULL AND severity <> '' THEN alarm_name END) AS policies_with_severity\nFROM alarm_rule_enum\nWHERE is_deleted = 0",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 3388,
+      "baseline_tokens": 2119,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    COUNT(DISTINCT alarm_name) AS total_enum_rules,\n    COUNT(DISTINCT CASE WHEN severity IS NOT NULL AND severity <> '' THEN alarm_name END) AS rules_with_severity\nFROM alarm_rule_enum\nWHERE is_deleted = 0",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 2969,
+      "graph_tokens": 2633,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q06",
+      "question": "分别统计有效数值告警规则中未配置高高限、高限、低限、低低限的规则数。NULL 和空字符串都视为未配置。",
+      "category": "constraint",
+      "retrieved_terms": [
+        "term_numeric_alarm_policy",
+        "term_enum_alarm_policy",
+        "term_alarm_severity"
+      ],
+      "seed_tables": [
+        "alarm_rule_numeric",
+        "alarm_rule_enum"
+      ],
+      "baseline_tables": [
+        "alarm_rule_numeric",
+        "alarm_rule_enum"
+      ],
+      "graph_path": [
+        {
+          "target": "alarm_rule_enum",
+          "edges": [
+            {
+              "relationId": "rel_alarm_code_equiv_name",
+              "leftTable": "point_deployment",
+              "leftColumn": "alarm_code",
+              "rightTable": "alarm_rule_numeric",
+              "rightColumn": "alarm_name",
+              "operator": "="
+            },
+            {
+              "relationId": "rel_alarm_code_equiv_name",
+              "leftTable": "point_deployment",
+              "leftColumn": "alarm_code",
+              "rightTable": "alarm_rule_enum",
+              "rightColumn": "alarm_name",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [
+        "point_deployment"
+      ],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT\n  SUM(CASE WHEN high_high_value IS NULL OR high_high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high_high,\n  SUM(CASE WHEN high_value IS NULL OR high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high,\n  SUM(CASE WHEN low_value IS NULL OR low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low,\n  SUM(CASE WHEN low_low_value IS NULL OR low_low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low_low\nFROM alarm_rule_numeric\nWHERE is_deleted = 0",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 3219,
+      "baseline_tokens": 2221,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    SUM(CASE WHEN high_high_value IS NULL OR high_high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high_high,\n    SUM(CASE WHEN high_value IS NULL OR high_value = '' THEN 1 ELSE 0 END) AS unconfigured_high,\n    SUM(CASE WHEN low_value IS NULL OR low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low,\n    SUM(CASE WHEN low_low_value IS NULL OR low_low_value = '' THEN 1 ELSE 0 END) AS unconfigured_low_low\nFROM alarm_rule_numeric\nWHERE is_deleted = 0",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 2368,
+      "graph_tokens": 2736,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q07",
+      "question": "逐个有效设备模板统计有效设备实例数，保留未被实例化的模板。返回模板 ID、名称和实例数。",
+      "category": "direct",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_deployed_device_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.device_tmpl_id,\n    t1.device_tmpl_name,\n    COUNT(d.device_deploy_id) AS instantiation_count\nFROM (\n    SELECT DISTINCT device_tmpl_id, device_tmpl_name \n    FROM device_template \n    WHERE is_deleted = 0\n) t1\nLEFT JOIN device_deployment d \n    ON t1.device_tmpl_id = d.device_tmpl_id \n    AND d.is_deleted = 0\nGROUP BY t1.device_tmpl_id, t1.device_tmpl_name",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 2689,
+      "baseline_tokens": 1825,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    t1.device_tmpl_id,\n    t1.device_tmpl_name,\n    COUNT(d.device_deploy_id) AS instantiation_count\nFROM \n    device_template AS t1\nLEFT JOIN \n    device_deployment AS d ON t1.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0\nWHERE \n    t1.is_deleted = 0\nGROUP BY \n    t1.device_tmpl_id, \n    t1.device_tmpl_name",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 1678,
+      "graph_tokens": 1847,
+      "graph_path_correct": null,
+      "review_required": false
+    },
+    {
+      "question_id": "Q08",
+      "question": "列出挂载有效设备数量最多的 5 个有效三级部署节点。返回节点 ID、节点名和设备数，数量相同时按节点 ID 升序。",
+      "category": "direct",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_deployed_device"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.nav_node_id AS nav_node_id,\n    t1.nav_node_id AS nav_node_name,\n    COUNT(t1.device_deploy_id) AS device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0 \n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id\nORDER BY device_count DESC, t1.nav_node_id ASC\nLIMIT 5",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 2692,
+      "baseline_tokens": 2426,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    t1.nav_node_id AS node_id,\n    t1.nav_node_name AS node_name,\n    COUNT(t2.device_deploy_id) AS device_count\nFROM (\n     \n     \n     \n     \n     \n     \n     \n     \n     \n     \n     \n     \n     \n     \n    SELECT nav_node_id, CAST(nav_node_id AS CHAR) AS nav_node_name\n    FROM device_deployment\n    WHERE is_deleted = 0 AND nav_node_id IS NOT NULL\n    GROUP BY nav_node_id\n) t1\nJOIN device_deployment t2 ON t2.nav_node_id = t1.nav_node_id AND t2.is_deleted = 0\nGROUP BY t1.nav_node_id, t1.nav_node_name\nORDER BY device_count DESC, t1.nav_node_id ASC\nLIMIT 5",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 3438,
+      "graph_tokens": 2984,
+      "graph_path_correct": null,
+      "review_required": true
+    },
+    {
+      "question_id": "Q09",
+      "question": "有效测点按已绑定的有效数值告警规则分组，统计每条规则配置覆盖多少个测点。返回规则名称和测点数。",
+      "category": "direct",
+      "retrieved_terms": [
+        "term_alarm_coverage_rate",
+        "term_enum_alarm_policy",
+        "term_monitoring_point"
+      ],
+      "seed_tables": [
+        "alarm_rule_enum",
+        "point_deployment"
+      ],
+      "baseline_tables": [
+        "alarm_rule_enum",
+        "point_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "point_deployment",
+          "edges": [
+            {
+              "relationId": "rel_alarm_code_equiv_name",
+              "leftTable": "point_deployment",
+              "leftColumn": "alarm_code",
+              "rightTable": "alarm_rule_enum",
+              "rightColumn": "alarm_name",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.alarm_code AS alarm_name,\n    COUNT(t1.point_deploy_id) AS point_count\nFROM \n    point_deployment AS t1\nWHERE \n    t1.is_deleted = 0\n    AND t1.alarm_code IS NOT NULL\nGROUP BY \n    t1.alarm_code",
+      "baseline_correct": false,
+      "baseline_error": "Result reached the comparison row cap",
+      "baseline_latency_ms": 2081,
+      "baseline_tokens": 1637,
+      "baseline_path_correct": null,
+      "graph_sql": "SELECT \n    t1.alarm_code AS alarm_name,\n    COUNT(t1.point_deploy_id) AS point_count\nFROM \n    point_deployment AS t1\nJOIN \n    alarm_rule_enum AS t2 \n    ON t1.alarm_code = t2.alarm_name\nWHERE \n    t1.is_deleted = 0 \n    AND t2.is_deleted = 0\n    AND t1.alarm_code IS NOT NULL\nGROUP BY \n    t1.alarm_code",
+      "graph_correct": false,
+      "graph_error": "Result reached the comparison row cap",
+      "graph_latency_ms": 4367,
+      "graph_tokens": 1711,
+      "graph_path_correct": null,
+      "review_required": true
+    },
+    {
+      "question_id": "Q10",
+      "question": "逐个三级部署节点统计通过有效设备挂载的有效测点数量，只列出有测点的节点。返回节点 ID、节点名和测点数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_monitoring_point",
+        "term_mqtt_address",
+        "term_deployed_device_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.nav_node_id,\n    t1.system_name AS node_name,\n    COUNT(t2.point_deploy_id) AS point_count\nFROM device_deployment t1\nJOIN point_deployment t2 \n  ON t1.device_deploy_id = t2.device_deploy_id \n  AND t2.is_deleted = 0\nWHERE t1.is_deleted = 0 \n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id, t1.system_name\nHAVING COUNT(t2.point_deploy_id) > 0",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 5640,
+      "baseline_tokens": 2010,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.nav_node_id,\n    t1.system_name AS node_name,\n    COUNT(t2.point_deploy_id) AS point_count\nFROM device_deployment t1\nJOIN point_deployment t2 \n  ON t1.device_deploy_id = t2.device_deploy_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id, t1.system_name\nHAVING COUNT(t2.point_deploy_id) > 0",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 1330,
+      "graph_tokens": 2041,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q11",
+      "question": "按三级部署节点和设备模板的设备类型统计有效设备实例数，只统计有效节点和有效模板。返回节点 ID、设备类型和数量。 最多返回前 100 行，按节点 ID 和设备类型升序。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_deployed_device_count",
+        "term_mqtt_address",
+        "term_template_instantiation_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.nav_node_id, \n    t1.device_type, \n    COUNT(*) AS instance_count\nFROM (\n    SELECT \n        d.nav_node_id,\n        d.device_deploy_id,\n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n         \n        d.device_tmpl_id AS device_type\n    FROM device_deployment d\n    WHERE d.is_deleted = 0 \n      AND d.nav_node_id IS NOT NULL\n) t1\nGROUP BY t1.nav_node_id, t1.device_type\nORDER BY t1.nav_node_id ASC, t1.device_type ASC\nLIMIT 100",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 4674,
+      "baseline_tokens": 2392,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.nav_node_id, \n    t2.type AS device_type, \n    COUNT(*) AS template_instantiation_count\nFROM device_deployment t1\nJOIN device_template t2 ON t1.device_tmpl_id = t2.device_tmpl_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\nGROUP BY t1.nav_node_id, t2.type\nORDER BY t1.nav_node_id ASC, t2.type ASC\nLIMIT 100",
+      "graph_correct": false,
+      "graph_error": "SQLSyntaxErrorException: Unknown column 't2.type' in 'field list'",
+      "graph_latency_ms": 1534,
+      "graph_tokens": 1878,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q12",
+      "question": "每个有效三级部署节点有多少个有效测点绑定了有效的数值告警规则？只列出存在此类测点的节点，返回节点 ID 和去重测点数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_monitoring_point",
+        "term_mqtt_address",
+        "term_alarm_coverage_rate"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.device_deploy_id,\n    COUNT(DISTINCT t1.point_deploy_id) AS point_count\nFROM point_deployment AS t1\nJOIN device_deployment AS t2 \n  ON t1.device_deploy_id = t2.device_deploy_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\n  AND t1.alarm_code IS NOT NULL \n  AND t1.alarm_code <> ''\nGROUP BY t1.device_deploy_id\nORDER BY point_count DESC, t1.device_deploy_id ASC",
+      "baseline_correct": false,
+      "baseline_error": "Result reached the comparison row cap",
+      "baseline_latency_ms": 5650,
+      "baseline_tokens": 2080,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.device_deploy_id,\n    COUNT(DISTINCT t1.point_deploy_id) AS distinct_point_count\nFROM point_deployment AS t1\nINNER JOIN device_deployment AS t2 \n    ON t1.device_deploy_id = t2.device_deploy_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\n  AND t1.alarm_code IS NOT NULL\n  AND t1.alarm_code != ''\nGROUP BY t1.device_deploy_id",
+      "graph_correct": false,
+      "graph_error": "Result reached the comparison row cap",
+      "graph_latency_ms": 1544,
+      "graph_tokens": 2097,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q13",
+      "question": "按有效三级部署节点统计设备级通信枚举策略的覆盖设备数。同一设备只计一次，只列出有覆盖的节点，返回节点 ID 和设备数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_deployed_device_count",
+        "term_mqtt_address",
+        "term_monitoring_point_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.nav_node_id, \n    COUNT(DISTINCT t1.device_deploy_id) AS device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0 \n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id\nHAVING COUNT(DISTINCT t1.device_deploy_id) > 0",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 1189,
+      "baseline_tokens": 1807,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.nav_node_id, \n    COUNT(DISTINCT t1.device_deploy_id) AS device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0 \n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id\nHAVING COUNT(DISTINCT t1.device_deploy_id) > 0",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 978,
+      "graph_tokens": 1838,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q14",
+      "question": "按有效设备模板统计其实例下的有效枚举测点数，只列出有枚举测点的模板。返回模板 ID 和测点数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_deployed_device_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.device_tmpl_id AS device_tmpl_id,\n    COUNT(t2.point_deploy_id) AS point_count\nFROM \n    device_deployment t1\nJOIN \n    point_deployment t2 ON t1.device_deploy_id = t2.device_deploy_id\nWHERE \n    t1.is_deleted = 0 \n    AND t2.is_deleted = 0 \n    AND t2.data_type = 'enum'\nGROUP BY \n    t1.device_tmpl_id\nHAVING \n    COUNT(t2.point_deploy_id) > 0",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 2577,
+      "baseline_tokens": 1840,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.device_tmpl_id AS template_id,\n    COUNT(t2.point_deploy_id) AS point_count\nFROM \n    device_deployment AS t1\nJOIN \n    point_deployment AS t2 ON t1.device_deploy_id = t2.device_deploy_id\nWHERE \n    t1.is_deleted = 0\n    AND t2.is_deleted = 0\n    AND t2.data_type = 'enum'\nGROUP BY \n    t1.device_tmpl_id\nHAVING \n    COUNT(t2.point_deploy_id) > 0",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 2622,
+      "graph_tokens": 1870,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q15",
+      "question": "按有效设备模板统计其实例下的有效测点绑定了几种有效数值告警规则。只列出有绑定的模板，返回模板 ID 和不同规则名称的数量。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_device_type"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment",
+        "device_template"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment",
+        "device_template"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        },
+        {
+          "target": "device_template",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            },
+            {
+              "relationId": "rel_device_instantiates_template",
+              "leftTable": "device_deployment",
+              "leftColumn": "device_tmpl_id",
+              "rightTable": "device_template",
+              "rightColumn": "device_tmpl_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t.device_tmpl_id,\n    COUNT(DISTINCT p.alarm_code) AS distinct_alarm_count\nFROM device_template t\nJOIN device_deployment d ON t.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0\nJOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id AND p.is_deleted = 0\nWHERE t.is_deleted = 0 \n  AND p.alarm_code IS NOT NULL \n  AND p.alarm_code <> ''\nGROUP BY t.device_tmpl_id\nHAVING COUNT(DISTINCT p.alarm_code) > 0",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 2092,
+      "baseline_tokens": 2223,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t.device_tmpl_id,\n    COUNT(DISTINCT p.alarm_code) AS alarm_rule_count\nFROM device_template t\nJOIN device_deployment d ON t.device_tmpl_id = d.device_tmpl_id AND d.is_deleted = 0\nJOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id AND p.is_deleted = 0\nWHERE t.is_deleted = 0\n  AND p.alarm_code IS NOT NULL\n  AND p.alarm_code <> ''\nGROUP BY t.device_tmpl_id\nHAVING COUNT(DISTINCT p.alarm_code) > 0",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 6002,
+      "graph_tokens": 2273,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q16",
+      "question": "逐个有效三级部署节点统计其有效设备所用的有效设备模板一共定义了多少个不同的有效点位模板。只列出有点位模板的节点，返回节点 ID 和点位模板数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_monitoring_point"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [
+        "device_template"
+      ],
+      "baseline_sql": "SELECT \n    d.nav_node_id,\n    COUNT(DISTINCT p.point_tmpl_id) AS point_template_count\nFROM device_deployment d\nJOIN point_deployment p ON d.device_deploy_id = p.device_deploy_id\nWHERE d.is_deleted = 0 \n  AND p.is_deleted = 0 \n  AND d.nav_node_id IS NOT NULL\nGROUP BY d.nav_node_id\nHAVING COUNT(DISTINCT p.point_tmpl_id) > 0",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 1482,
+      "baseline_tokens": 1976,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.nav_node_id, \n    COUNT(DISTINCT t2.point_tmpl_id) AS point_tmpl_count\nFROM device_deployment t1\nJOIN point_deployment t2 ON t1.device_deploy_id = t2.device_deploy_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\n  AND t1.nav_node_id IS NOT NULL\nGROUP BY t1.nav_node_id\nHAVING COUNT(DISTINCT t2.point_tmpl_id) > 0",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 1581,
+      "graph_tokens": 2018,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q17",
+      "question": "按有效设备模板统计有多少个有效设备实例绑定了有效通信枚举策略。只列出有绑定的模板，返回模板 ID 和去重设备数。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_mqtt_address",
+        "term_template_instantiation_count",
+        "term_deployed_device_count"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    t1.device_tmpl_id,\n    COUNT(DISTINCT t1.device_deploy_id) AS device_count\nFROM device_deployment t1\nWHERE t1.is_deleted = 0\n  AND t1.alarm_code IS NOT NULL\n  AND t1.alarm_code <> ''\nGROUP BY t1.device_tmpl_id",
+      "baseline_correct": true,
+      "baseline_error": null,
+      "baseline_latency_ms": 1152,
+      "baseline_tokens": 1778,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.device_tmpl_id,\n    COUNT(DISTINCT t1.device_deploy_id) AS device_count\nFROM device_deployment AS t1\nWHERE t1.is_deleted = 0\n  AND t1.alarm_code IS NOT NULL\n  AND t1.alarm_code <> ''\nGROUP BY t1.device_tmpl_id",
+      "graph_correct": true,
+      "graph_error": null,
+      "graph_latency_ms": 1176,
+      "graph_tokens": 1811,
+      "graph_path_correct": false,
+      "review_required": true
+    },
+    {
+      "question_id": "Q18",
+      "question": "按点位模板统计绑定了有效数值告警规则的有效实例测点数。返回点位模板 ID 和去重测点数，取数量最多的 20 个，数量相同时按模板 ID 升序。",
+      "category": "multi_hop",
+      "retrieved_terms": [
+        "term_monitoring_point",
+        "term_mqtt_address",
+        "term_alarm_coverage_rate"
+      ],
+      "seed_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "baseline_tables": [
+        "point_deployment",
+        "device_deployment"
+      ],
+      "graph_path": [
+        {
+          "target": "device_deployment",
+          "edges": [
+            {
+              "relationId": "rel_device_has_point",
+              "leftTable": "point_deployment",
+              "leftColumn": "device_deploy_id",
+              "rightTable": "device_deployment",
+              "rightColumn": "device_deploy_id",
+              "operator": "="
+            }
+          ]
+        }
+      ],
+      "graph_added_tables": [],
+      "missing_bridge_tables": [],
+      "baseline_sql": "SELECT \n    point_tmpl_id, \n    COUNT(DISTINCT point_deploy_id) AS point_count\nFROM \n    point_deployment\nWHERE \n    is_deleted = 0 \n    AND alarm_code IS NOT NULL \n    AND alarm_code <> ''\nGROUP BY \n    point_tmpl_id\nORDER BY \n    point_count DESC, \n    point_tmpl_id ASC\nLIMIT 20",
+      "baseline_correct": false,
+      "baseline_error": "Result differs from ground truth",
+      "baseline_latency_ms": 1966,
+      "baseline_tokens": 2047,
+      "baseline_path_correct": false,
+      "graph_sql": "SELECT \n    t1.point_tmpl_id,\n    COUNT(DISTINCT t1.point_deploy_id) AS point_count\nFROM point_deployment t1\nJOIN device_deployment t2 \n    ON t1.device_deploy_id = t2.device_deploy_id\nWHERE t1.is_deleted = 0 \n  AND t2.is_deleted = 0\n  AND t1.alarm_code IS NOT NULL \n  AND t1.alarm_code <> ''\nGROUP BY t1.point_tmpl_id\nORDER BY point_count DESC, t1.point_tmpl_id ASC\nLIMIT 20",
+      "graph_correct": false,
+      "graph_error": "Result differs from ground truth",
+      "graph_latency_ms": 2839,
+      "graph_tokens": 2126,
+      "graph_path_correct": false,
+      "review_required": true
+    }
+  ]
+}
