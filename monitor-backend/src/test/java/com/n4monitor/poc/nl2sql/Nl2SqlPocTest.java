@@ -1,0 +1,103 @@
+package com.n4monitor.poc.nl2sql;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class Nl2SqlPocTest {
+    @Test
+    void extractsOneReadOnlyStatementFromFencedOutput() {
+        assertThat(ReadOnlySql.extract("Result:\n```sql\n-- explanation\nWITH c AS (SELECT ';' AS value) SELECT value FROM c;\n```"))
+                .isEqualTo("WITH c AS (SELECT ';' AS value) SELECT value FROM c");
+    }
+
+    @Test
+    void rejectsWriteStatementsAndExecutableComments() {
+        for (String sql : List.of("SELECT 1; DELETE FROM results", "SELECT 1 /*! INTO OUTFILE */",
+                "WITH c AS (SELECT 1) UPDATE results SET id = 1", "SELECT 1 INTO OUTFILE 'output'")) {
+            assertThatThrownBy(() -> ReadOnlySql.extract(sql)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void ignoresOrderingInsideSubqueriesForResultComparison() {
+        assertThat(ReadOnlySql.ordered("SELECT * FROM (SELECT id FROM records ORDER BY id LIMIT 2) a")).isFalse();
+        assertThat(ReadOnlySql.ordered("WITH c AS (SELECT id FROM records) SELECT id FROM c ORDER BY id")).isTrue();
+    }
+
+    @Test
+    void comparesRowsWithDuplicatesAndWithoutColumnLabels() {
+        var first = Arrays.asList(new BigDecimal("10.0"), null);
+        var second = Arrays.asList(10L, null);
+        assertThat(ReadOnlySql.sameRows(List.of(first, List.of("10"), first),
+                List.of(second, second, List.of("10")), false)).isTrue();
+        assertThat(ReadOnlySql.sameRows(List.of(first, List.of("10")), List.of(List.of("10"), second), true))
+                .isFalse();
+        assertThat(ReadOnlySql.sameRows(List.of(first, first), List.of(second), false)).isFalse();
+    }
+
+    @Test
+    void completesTheShortestPathUsingLexicalEdgeOrder() {
+        var first = new JoinGraph.Edge("rel_a", "start", "id", "left_bridge", "id", "=");
+        var second = new JoinGraph.Edge("rel_b", "start", "id", "right_bridge", "id", "=");
+        var third = new JoinGraph.Edge("rel_c", "left_bridge", "id", "end", "id", "=");
+        var fourth = new JoinGraph.Edge("rel_d", "right_bridge", "id", "end", "id", "=");
+        var graph = new JoinGraph(List.of("start", "left_bridge", "right_bridge", "end"),
+                List.of(fourth, second, third, first));
+        assertThat(graph.complete("start", List.of("start", "end")).edges()).containsExactly(first, third);
+        assertThat(graph.complete("start", List.of("start", "end")).addedTables()).containsExactly("left_bridge");
+    }
+
+    @Test
+    void baselineOnlyExposesRelationsWithBothTermsRecalled() throws IOException {
+        Path path = Path.of("poc", "n4-mysql-ontology.json");
+        if (!Files.isRegularFile(path)) {
+            path = Path.of("..").resolve(path);
+        }
+        var ontology = Ontology.load(new ObjectMapper(), path);
+        var visible = PocContext.visibleRelations(ontology, Set.of("term_deployed_device", "term_deployment_node"),
+                PocContext.excludedTables(List.of("device_deployment", "system_deployment")));
+        assertThat(visible).extracting(Ontology.Relation::id).containsExactly("rel_node_contains_device");
+    }
+
+    @Test
+    void fusesLexicalAndVectorRanksAfterTokenizingHanBigrams() {
+        assertThat(HybridSearch.tokenize("\u90e8\u7f72\u8282\u70b9 MQTT_TOPIC"))
+                .containsExactly("\u90e8\u7f72", "\u7f72\u8282", "\u8282\u70b9", "mqtt", "topic");
+        var temperature = new Ontology.Term("temperature", "Temperature", List.of("sensor"), "Temperature reading", "point");
+        var voltage = new Ontology.Term("voltage", "Voltage", List.of("modbus"), "Voltage reading", "point");
+        var search = new HybridSearch(List.of(temperature, voltage), List.of(new double[]{0, 1}, new double[]{1, 0}));
+        assertThat(search.recall("voltage MODBUS", new double[]{1, 0}, 1)).containsExactly(voltage);
+    }
+
+    @Test
+    void recognizesQualifiedEquiJoinsAcrossAliasedAndUnaliasedTables() {
+        String sql = """
+                SELECT n.node_id FROM system_deployment AS n
+                JOIN device_deployment ON device_deployment.nav_node_id = n.node_id
+                JOIN point_deployment p ON p.device_deploy_id = device_deployment.device_deploy_id
+                """;
+        assertThat(PocEvaluation.joinEvidence(sql)).containsExactlyInAnyOrder(
+                "device_deployment.nav_node_id=system_deployment.node_id",
+                "device_deployment.device_deploy_id=point_deployment.device_deploy_id");
+    }
+
+    @Test
+    void doesNotTreatProjectedOrOptionalEqualityAsAJoin() {
+        assertThat(PocEvaluation.joinEvidence("""
+                SELECT d.nav_node_id = n.node_id
+                FROM system_deployment n CROSS JOIN device_deployment d
+                WHERE d.nav_node_id = n.node_id OR 1 = 1
+                """)).isEmpty();
+    }
+}
