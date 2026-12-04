@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 final class OpenAiClient {
+    private static final long[] RATE_LIMIT_BACKOFF_SECONDS = {15, 30, 60};
+
     record Answer(String text, Integer tokens) { }
 
     static final class HttpFailure extends IOException {
@@ -27,7 +29,7 @@ final class OpenAiClient {
             status = response.statusCode();
             retryDelaySeconds = response.headers().firstValue("Retry-After")
                     .filter(value -> value.matches("\\d{1,9}")).map(Long::parseLong)
-                    .orElse(status == 429 ? 15L : 3L);
+                    .orElse(0L);
         }
     }
 
@@ -50,13 +52,12 @@ final class OpenAiClient {
     private long nextChatStart = System.nanoTime();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    OpenAiClient(Environment environment, ObjectMapper json) {
+    OpenAiClient(Environment environment, ObjectMapper json, long delayMs) {
         this.json = json;
-        long intervalMs = environment.getProperty("NL2SQL_CHAT_MIN_INTERVAL_MS", Long.class, 0L);
-        if (intervalMs < 0 || intervalMs > 60_000) {
-            throw new IllegalArgumentException("NL2SQL_CHAT_MIN_INTERVAL_MS must be between 0 and 60000");
+        if (delayMs < 0 || delayMs > 60_000) {
+            throw new IllegalArgumentException("Chat delay must be between 0 and 60000 milliseconds");
         }
-        chatIntervalNanos = TimeUnit.MILLISECONDS.toNanos(intervalMs);
+        chatIntervalNanos = TimeUnit.MILLISECONDS.toNanos(delayMs);
         String base = environment.getProperty("BASE_URL", "");
         String key = environment.getProperty("API_KEY", "");
         String embeddingBase = environment.getProperty("EMBEDDING_BASE_URL", "");
@@ -78,17 +79,27 @@ final class OpenAiClient {
         if (remaining > 0) {
             Thread.sleep(Duration.ofNanos(remaining));
         }
-        nextChatStart = System.nanoTime() + chatIntervalNanos;
     }
 
     boolean scheduleRetry(HttpFailure failure, int retries) {
-        if (chatIntervalNanos == 0 || retries >= 2 || failure.retryDelaySeconds > 60
-                || failure.status != 429 && failure.status != 503) {
+        long delaySeconds = retryDelaySeconds(failure.status, retries, failure.retryDelaySeconds);
+        if (delaySeconds < 0) {
             return false;
         }
-        nextChatStart = Math.max(nextChatStart, System.nanoTime() + TimeUnit.SECONDS.toNanos(failure.retryDelaySeconds));
-        System.err.printf("Chat request returned HTTP %d; scheduling retry %d of 2.%n", failure.status, retries + 1);
+        nextChatStart = Math.max(nextChatStart, System.nanoTime() + TimeUnit.SECONDS.toNanos(delaySeconds));
+        System.err.printf("Chat request returned HTTP %d, scheduling retry %d after at least %d seconds.%n",
+                failure.status, retries + 1, delaySeconds);
         return true;
+    }
+
+    static long retryDelaySeconds(int status, int retries, long retryAfterSeconds) {
+        if (status == 429 && retries < RATE_LIMIT_BACKOFF_SECONDS.length) {
+            return Math.max(RATE_LIMIT_BACKOFF_SECONDS[retries], retryAfterSeconds);
+        }
+        if (status == 503 && retries < 2) {
+            return Math.max(3L, retryAfterSeconds);
+        }
+        return -1;
     }
 
     List<double[]> embeddings(List<String> input) throws IOException, InterruptedException {
@@ -110,9 +121,14 @@ final class OpenAiClient {
     }
 
     Answer generate(String system, String user) throws IOException, InterruptedException {
-        JsonNode response = post(chat, "/chat/completions", Map.of("model", chat.model(), "temperature", 0,
-                "messages", List.of(Map.of("role", "system", "content", system),
-                        Map.of("role", "user", "content", user))));
+        JsonNode response;
+        try {
+            response = post(chat, "/chat/completions", Map.of("model", chat.model(), "temperature", 0,
+                    "messages", List.of(Map.of("role", "system", "content", system),
+                            Map.of("role", "user", "content", user))));
+        } finally {
+            nextChatStart = System.nanoTime() + chatIntervalNanos;
+        }
         String text = response.path("choices").path(0).path("message").path("content").asText("");
         if (text.isBlank()) {
             throw new IOException("Chat completion returned no SQL");

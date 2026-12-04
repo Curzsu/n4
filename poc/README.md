@@ -38,5 +38,5 @@ java '-Dloader.main=com.n4monitor.poc.nl2sql.Nl2SqlPoc' -cp monitor-backend/targ
 - 结果按列位置比较，列别名忽略。对数值、日期和 NULL 标准化。Ground Truth 的外层有 `ORDER BY` 时按行序比对，否则比较包含重复行的无序多重集。
 - SQL 的多跳路径指标检查成功执行的单层查询是否在 `ON` 或 `WHERE` 中包含全部标注的显式等值条件。使用 `USING`、CTE 或子查询的等价写法标为待复核。执行结果正确率独立计算。
 - 桥接表补全率的分母是标准 JOIN 路径中检索未召回的中间表。两组耗时和 Token 统计包含各自的 Chat 调用。共享的检索和标准 SQL 执行耗时不计入组间比较。
-- 可用 `NL2SQL_CHAT_MIN_INTERVAL_MS` 按请求起始时间统一限速。启用后，聊天接口返回 HTTP 429 或 503 时最多重试两次。平均耗时包含实际请求和执行时间，排除按配置等待的时间。
+- 两组共用串行聊天队列。上一次聊天请求结束后默认等待 5000 毫秒再发下一次，可通过 `NL2SQL_CHAT_MIN_INTERVAL_MS` 或 `evaluate --confirmed 3 8000` 的最后一个参数 `delayMs` 修改，命令行参数优先。HTTP 429 最多重试三次，退避下限依次为 15、30、60 秒。服务器提供更长的秒数格式 `Retry-After` 时按服务器要求等待。HTTP 503 保留两次短退避。平均耗时计入实际请求和 SQL 执行时间，排除请求间隔与退避等待。
 - `eval-report.csv` 和 `eval-report.json` 由实际评测生成。JSON 含汇总指标，CSV 每题一行。错误、结果不一致及触及行数上限的题目标为待复核。

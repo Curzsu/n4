@@ -3,6 +3,7 @@ package com.n4monitor.poc.nl2sql;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.env.MockEnvironment;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -16,6 +17,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class Nl2SqlPocTest {
+    @Test
+    void usesFiveSecondChatDelayAndAllowsAnExplicitOverride() {
+        var defaults = new MockEnvironment();
+        var configured = new MockEnvironment().withProperty("NL2SQL_CHAT_MIN_INTERVAL_MS", "7000");
+
+        assertThat(Nl2SqlPoc.chatDelayMs(defaults, new String[]{"evaluate", "--confirmed"})).isEqualTo(5000L);
+        assertThat(Nl2SqlPoc.chatDelayMs(configured, new String[]{"evaluate", "--confirmed", "3"})).isEqualTo(7000L);
+        assertThat(Nl2SqlPoc.chatDelayMs(configured, new String[]{"evaluate", "--confirmed", "3", "8000"})).isEqualTo(8000L);
+    }
+
+    @Test
+    void backsOffForFifteenThirtyAndSixtySecondsAfterRateLimits() {
+        assertThat(List.of(OpenAiClient.retryDelaySeconds(429, 0, 0),
+                OpenAiClient.retryDelaySeconds(429, 1, 0),
+                OpenAiClient.retryDelaySeconds(429, 2, 0))).containsExactly(15L, 30L, 60L);
+        assertThat(OpenAiClient.retryDelaySeconds(429, 0, 90)).isEqualTo(90L);
+        assertThat(OpenAiClient.retryDelaySeconds(429, 3, 0)).isEqualTo(-1L);
+        assertThat(OpenAiClient.retryDelaySeconds(503, 1, 0)).isEqualTo(3L);
+        assertThat(OpenAiClient.retryDelaySeconds(503, 2, 0)).isEqualTo(-1L);
+        assertThat(OpenAiClient.retryDelaySeconds(400, 0, 0)).isEqualTo(-1L);
+    }
+
     @Test
     void writesUtf8BomBeforeCsvHeader(@TempDir Path directory) throws IOException {
         Path report = directory.resolve("report.csv");

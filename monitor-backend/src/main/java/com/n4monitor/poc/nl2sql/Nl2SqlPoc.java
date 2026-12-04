@@ -2,6 +2,7 @@ package com.n4monitor.poc.nl2sql;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
+import org.springframework.core.env.Environment;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -30,7 +31,7 @@ public final class Nl2SqlPoc {
     public static void main(String[] args) throws Exception {
         if (args.length == 0 || !validCommand(args)) {
             throw new IllegalArgumentException("""
-                    Usage: review | validate | query <baseline|graph> <question> [topK] | evaluate --confirmed [topK]
+                    Usage: review | validate | query <baseline|graph> <question> [topK] | evaluate --confirmed [topK [delayMs]]
                     Run from the repository root.
                     """);
         }
@@ -54,7 +55,7 @@ public final class Nl2SqlPoc {
                 if (topK < 1 || topK > ontology.terms.size()) {
                     throw new IllegalArgumentException("TopK must be between 1 and the number of ontology terms");
                 }
-                var model = new OpenAiClient(environment, json);
+                var model = new OpenAiClient(environment, json, chatDelayMs(environment, args));
                 var search = HybridSearch.load(List.copyOf(ontology.terms.values()), model, json,
                         DIRECTORY.resolve("term-embeddings-cache.json"));
                 var context = new PocContext(ontology, schema, graph.graph(), json);
@@ -88,9 +89,14 @@ public final class Nl2SqlPoc {
             case "review", "validate" -> args.length == 1;
             case "query" -> (args.length == 3 || args.length == 4)
                     && List.of("baseline", "graph").contains(args[1]) && !args[2].isBlank();
-            case "evaluate" -> (args.length == 2 || args.length == 3) && args[1].equals("--confirmed");
+            case "evaluate" -> args.length >= 2 && args.length <= 4 && args[1].equals("--confirmed");
             default -> false;
         };
+    }
+
+    static long chatDelayMs(Environment environment, String[] args) {
+        return args[0].equals("evaluate") && args.length == 4 ? Long.parseLong(args[3])
+                : environment.getProperty("NL2SQL_CHAT_MIN_INTERVAL_MS", Long.class, 5000L);
     }
 
     static PocContext.Prepared prepare(String question, int topK, OpenAiClient model, HybridSearch search,
