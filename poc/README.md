@@ -32,7 +32,7 @@ java '-Dloader.main=com.n4monitor.poc.nl2sql.Nl2SqlPoc' -cp monitor-backend/targ
 java '-Dloader.main=com.n4monitor.poc.nl2sql.Nl2SqlPoc' -cp monitor-backend/target/monitor-backend.jar org.springframework.boot.loader.launch.PropertiesLauncher evaluate --confirmed 3
 ```
 
-省略 TopK 时读取 `NL2SQL_FINAL_TOP_K`，默认 3。缓存 `term-embeddings-cache.json` 按术语文档、Embedding 地址与模型校验。两路检索各取至多 `2 × topK` 个候选，使用 `k=60` 的 RRF 融合后取 TopK。
+省略 TopK 时读取 `NL2SQL_FINAL_TOP_K`，默认 3。缓存 `term-embeddings-cache.json` 按术语文档、Embedding 地址与模型校验。两路检索各取至多 `max(10 × topK, 50)` 个候选（术语总数小于该上限时全量参与融合），使用 `k=60` 的 RRF 融合后取 TopK。
 
 - 两组 SQL 生成后，与标准 SQL 在同一个 MySQL 只读快照中执行。每条查询限 10 秒和 200 行。达到上限的结果标为待复核，以免截断后的结果误判为相同。
 - 结果按列位置比较，列别名忽略。对数值、日期和 NULL 标准化。Ground Truth 的外层有 `ORDER BY` 时按行序比对，否则比较包含重复行的无序多重集。

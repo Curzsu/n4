@@ -128,6 +128,32 @@ class Nl2SqlPocTest {
     }
 
     @Test
+    void retainsTopLexicalMatchBeyondTwoTimesTopKVectorRank() {
+        var target = new Ontology.Term("term_node", "Deployment node", List.of("node"), "deployment node", "hierarchy");
+        var alarm1 = new Ontology.Term("alarm_1", "Alarm policy", List.of(), "alarm alarm alarm alarm", "rules");
+        var alarm2 = new Ontology.Term("alarm_2", "Alarm rule", List.of(), "alarm alarm alarm", "rules");
+        var alarm3 = new Ontology.Term("alarm_3", "Alarm code", List.of(), "alarm", "rules extra padding words");
+        var alarm4 = new Ontology.Term("alarm_4", "Alarm name", List.of(), "alarm", "rules extra words");
+        var alarm5 = new Ontology.Term("alarm_5", "Alarm level", List.of(), "alarm alarm", "rules");
+        var alarm6 = new Ontology.Term("alarm_6", "Alarm state", List.of(), "alarm", "rules extra padding filler words here");
+        var terms = List.of(target, alarm1, alarm2, alarm3, alarm4, alarm5, alarm6);
+        var vectors = List.of(
+                new double[]{0.10, 0.995},
+                new double[]{1.00, 0.00},
+                new double[]{0.98, 0.20},
+                new double[]{0.95, 0.31},
+                new double[]{0.90, 0.43},
+                new double[]{0.80, 0.60},
+                new double[]{0.70, 0.71});
+        var search = new HybridSearch(terms, vectors,
+                terms.stream().map(Ontology.Term::id).collect(java.util.stream.Collectors.toSet()));
+
+        assertThat(search.recall("deployment node alarm", new double[]{1, 0}, 3))
+                .extracting(Ontology.Term::id)
+                .contains("term_node");
+    }
+
+    @Test
     void recognizesQualifiedEquiJoinsAcrossAliasedAndUnaliasedTables() {
         String sql = """
                 SELECT n.node_id FROM system_deployment AS n

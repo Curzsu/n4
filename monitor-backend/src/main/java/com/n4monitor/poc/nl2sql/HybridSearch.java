@@ -24,6 +24,8 @@ final class HybridSearch {
     private static final double B = 0.75;
     private static final double RRF_K = 60.0;
     private static final int METRIC_TOP_K = 2;
+    private static final int CANDIDATE_MULTIPLIER = 10;
+    private static final int MIN_CANDIDATE_POOL = 50;
 
     record Cache(String fingerprint, List<double[]> vectors) { }
 
@@ -96,7 +98,7 @@ final class HybridSearch {
     }
 
     private List<Ontology.Term> rank(List<Score> lexical, List<Score> semantic, int topK, boolean mapped) {
-        int candidateTopK = Math.min(documents.size(), topK * 2);
+        int candidateTopK = Math.min(documents.size(), Math.max(topK * CANDIDATE_MULTIPLIER, MIN_CANDIDATE_POOL));
         Map<Integer, Double> fused = new HashMap<>();
         fuse(lexical, candidateTopK, mapped, fused);
         fuse(semantic, candidateTopK, mapped, fused);
