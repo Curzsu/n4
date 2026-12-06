@@ -2,163 +2,340 @@
   {
     "question_id": "Q01",
     "category": "single",
-    "question": "各部署层级分别有多少个启用中的部署节点？",
+    "question": "各部署层级分别有多少个有效部署节点？返回部署层级和节点数，按部署层级升序。",
     "required_joins": [],
-    "ground_truth_sql": "SELECT node_level, COUNT(*) FROM system_deployment WHERE is_deleted = 0 GROUP BY node_level"
+    "ground_truth_sql": "SELECT node_level, COUNT(*) AS node_count FROM system_deployment WHERE is_deleted = 0 GROUP BY node_level ORDER BY node_level"
   },
   {
     "question_id": "Q02",
     "category": "single",
-    "question": "每个设备类型有多少个有效设备模板？",
+    "question": "每个设备类型有多少个有效设备模板？返回设备类型和模板数，按模板数降序、设备类型升序。",
     "required_joins": [],
-    "ground_truth_sql": "SELECT device_type, COUNT(*) FROM device_template WHERE is_deleted = 0 GROUP BY device_type"
+    "ground_truth_sql": "SELECT device_type, COUNT(*) AS template_count FROM device_template WHERE is_deleted = 0 GROUP BY device_type ORDER BY template_count DESC, device_type"
   },
   {
     "question_id": "Q03",
     "category": "single",
-    "question": "不同轮询频率下各有多少个有效测点？",
+    "question": "列出设备类型为 EM 且已填写制造商的有效设备模板明细。返回模板 ID、模板名称和制造商，按模板 ID 升序。",
     "required_joins": [],
-    "ground_truth_sql": "SELECT poll_frequency, COUNT(*) FROM point_deployment WHERE is_deleted = 0 GROUP BY poll_frequency"
+    "ground_truth_sql": "SELECT device_tmpl_id, device_tmpl_name, manufacturer FROM device_template WHERE is_deleted = 0 AND device_type = 'EM' AND manufacturer IS NOT NULL ORDER BY device_tmpl_id"
   },
   {
     "question_id": "Q04",
+    "category": "single",
+    "question": "列出包含超过 2 种枚举状态的有效枚举告警策略。返回策略名称、状态总数和含严重等级的告警状态数，按状态总数降序、策略名称升序。",
+    "required_joins": [],
+    "ground_truth_sql": "SELECT alarm_name, COUNT(*) AS state_count, SUM(CASE WHEN severity IS NOT NULL THEN 1 ELSE 0 END) AS alarm_state_count FROM alarm_rule_enum WHERE is_deleted = 0 GROUP BY alarm_name HAVING COUNT(*) > 2 ORDER BY state_count DESC, alarm_name"
+  },
+  {
+    "question_id": "Q05",
     "category": "constraint",
     "question": "统计尚未挂载到部署节点的有效设备数。",
     "required_joins": [],
     "ground_truth_sql": "SELECT COUNT(*) FROM device_deployment WHERE is_deleted = 0 AND nav_node_id IS NULL"
   },
   {
-    "question_id": "Q05",
+    "question_id": "Q06",
     "category": "constraint",
-    "question": "有效枚举告警配置共有多少种规则名称，其中有多少种至少包含一条有严重等级的状态配置？",
+    "question": "有效枚举告警配置共有多少种策略名称，其中有多少种至少包含一条带严重等级的告警状态？",
     "required_joins": [],
     "ground_truth_sql": "SELECT COUNT(DISTINCT alarm_name), COUNT(DISTINCT CASE WHEN severity IS NOT NULL THEN alarm_name END) FROM alarm_rule_enum WHERE is_deleted = 0"
   },
   {
-    "question_id": "Q06",
+    "question_id": "Q07",
     "category": "constraint",
-    "question": "分别统计有效数值告警规则中未配置高高限、高限、低限、低低限的规则数。NULL 和空字符串都视为未配置。",
+    "question": "分别统计有效数值告警规则中未配置高高限、高限、低限、低低限的规则数。",
     "required_joins": [],
     "ground_truth_sql": "SELECT COUNT(CASE WHEN NULLIF(high_high_value, '') IS NULL THEN 1 END), COUNT(CASE WHEN NULLIF(high_value, '') IS NULL THEN 1 END), COUNT(CASE WHEN NULLIF(low_value, '') IS NULL THEN 1 END), COUNT(CASE WHEN NULLIF(low_low_value, '') IS NULL THEN 1 END) FROM alarm_rule_numeric WHERE is_deleted = 0"
   },
   {
-    "question_id": "Q07",
-    "category": "direct",
-    "question": "逐个有效设备模板统计有效设备实例数，保留未被实例化的模板。返回模板 ID、名称和实例数。",
-    "required_joins": [
-      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
-    ],
-    "ground_truth_sql": "SELECT t.device_tmpl_id, t.device_tmpl_name, COUNT(d.device_deploy_id) FROM device_template t LEFT JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id AND d.is_deleted = 0 WHERE t.is_deleted = 0 GROUP BY t.device_tmpl_id, t.device_tmpl_name"
-  },
-  {
     "question_id": "Q08",
-    "category": "direct",
-    "question": "列出挂载有效设备数量最多的 5 个有效三级部署节点。返回节点 ID、节点名和设备数，数量相同时按节点 ID 升序。",
-    "required_joins": [
-      "device_deployment.nav_node_id=system_deployment.node_id"
-    ],
-    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(*) AS device_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 GROUP BY n.node_id, n.node_name ORDER BY device_count DESC, n.node_id LIMIT 5"
+    "category": "constraint",
+    "question": "忽略大小写按高限告警严重等级分组统计有效数值告警规则数，排除未配置高限严重等级的规则。返回大写严重等级和规则数，按规则数降序、严重等级升序。",
+    "required_joins": [],
+    "ground_truth_sql": "SELECT UPPER(high_severity) AS severity, COUNT(*) AS rule_count FROM alarm_rule_numeric WHERE is_deleted = 0 AND NULLIF(high_severity, '') IS NOT NULL GROUP BY UPPER(high_severity) ORDER BY rule_count DESC, severity"
   },
   {
     "question_id": "Q09",
     "category": "direct",
-    "question": "有效测点按已绑定的有效数值告警规则分组，统计每条规则配置覆盖多少个测点。返回规则名称和测点数。",
+    "question": "逐个有效设备模板统计有效设备实例数，保留尚未实例化的模板。返回模板 ID、模板名称和实例数，按实例数降序、模板 ID 升序。",
     "required_joins": [
-      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
     ],
-    "ground_truth_sql": "SELECT a.alarm_name, COUNT(DISTINCT p.point_deploy_id) FROM alarm_rule_numeric a JOIN point_deployment p ON p.alarm_code = a.alarm_name WHERE a.is_deleted = 0 AND p.is_deleted = 0 GROUP BY a.alarm_name"
+    "ground_truth_sql": "SELECT t.device_tmpl_id, t.device_tmpl_name, COUNT(d.device_deploy_id) AS instance_count FROM device_template t LEFT JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id AND d.is_deleted = 0 WHERE t.is_deleted = 0 GROUP BY t.device_tmpl_id, t.device_tmpl_name ORDER BY instance_count DESC, t.device_tmpl_id"
   },
   {
     "question_id": "Q10",
-    "category": "multi_hop",
-    "question": "逐个三级部署节点统计通过有效设备挂载的有效测点数量，只列出有测点的节点。返回节点 ID、节点名和测点数。",
+    "category": "direct",
+    "question": "列出尚未被任何有效设备实例化的有效设备模板明细。返回模板 ID、模板名称、设备类型和制造商，按模板 ID 升序。",
     "required_joins": [
-      "device_deployment.nav_node_id=system_deployment.node_id",
-      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
     ],
-    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(*) FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 GROUP BY n.node_id, n.node_name"
+    "ground_truth_sql": "SELECT t.device_tmpl_id, t.device_tmpl_name, t.device_type, t.manufacturer FROM device_template t LEFT JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id AND d.is_deleted = 0 WHERE t.is_deleted = 0 AND d.device_deploy_id IS NULL ORDER BY t.device_tmpl_id"
   },
   {
     "question_id": "Q11",
-    "category": "multi_hop",
-    "question": "按三级部署节点和设备模板的设备类型统计有效设备实例数，只统计有效节点和有效模板。返回节点 ID、设备类型和数量。 最多返回前 100 行，按节点 ID 和设备类型升序。",
+    "category": "direct",
+    "question": "列出尚未被任何有效测点绑定的有效数值告警规则明细。返回规则 ID 和规则名称，按规则 ID 升序。",
     "required_joins": [
-      "device_deployment.nav_node_id=system_deployment.node_id",
-      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
     ],
-    "ground_truth_sql": "SELECT n.node_id, t.device_type, COUNT(*) FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 GROUP BY n.node_id, t.device_type ORDER BY n.node_id, t.device_type LIMIT 100"
+    "ground_truth_sql": "SELECT a.id, a.alarm_name FROM alarm_rule_numeric a LEFT JOIN point_deployment p ON p.alarm_code = a.alarm_name AND p.is_deleted = 0 WHERE a.is_deleted = 0 AND p.point_deploy_id IS NULL ORDER BY a.id"
   },
   {
     "question_id": "Q12",
-    "category": "multi_hop",
-    "question": "每个有效三级部署节点有多少个有效测点绑定了有效的数值告警规则？只列出存在此类测点的节点，返回节点 ID 和去重测点数。",
+    "category": "direct",
+    "question": "找出被至少 50 个有效测点绑定的有效数值告警规则。返回规则名称和去重测点数，按测点数降序、规则名称升序。",
     "required_joins": [
-      "device_deployment.nav_node_id=system_deployment.node_id",
-      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
       "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
     ],
-    "ground_truth_sql": "SELECT n.node_id, COUNT(DISTINCT p.point_deploy_id) FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 GROUP BY n.node_id"
+    "ground_truth_sql": "SELECT a.alarm_name, COUNT(DISTINCT p.point_deploy_id) AS point_count FROM alarm_rule_numeric a JOIN point_deployment p ON p.alarm_code = a.alarm_name WHERE a.is_deleted = 0 AND p.is_deleted = 0 GROUP BY a.alarm_name HAVING COUNT(DISTINCT p.point_deploy_id) >= 50 ORDER BY point_count DESC, a.alarm_name"
   },
   {
     "question_id": "Q13",
     "category": "multi_hop",
-    "question": "按有效三级部署节点统计设备级通信枚举策略的覆盖设备数。同一设备只计一次，只列出有覆盖的节点，返回节点 ID 和设备数。",
+    "question": "按三级部署节点统计下属有效测点数量，只列出有测点的节点。返回节点 ID、节点名称和测点数，按测点数降序、节点 ID 升序。",
     "required_joins": [
       "device_deployment.nav_node_id=system_deployment.node_id",
-      "device_deployment.alarm_code=alarm_rule_enum.alarm_name"
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
     ],
-    "ground_truth_sql": "SELECT n.node_id, COUNT(DISTINCT d.device_deploy_id) FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN alarm_rule_enum a ON a.alarm_name = d.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND a.is_deleted = 0 GROUP BY n.node_id"
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(*) AS point_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 GROUP BY n.node_id, n.node_name ORDER BY point_count DESC, n.node_id"
   },
   {
     "question_id": "Q14",
     "category": "multi_hop",
-    "question": "按有效设备模板统计其实例下的有效枚举测点数，只列出有枚举测点的模板。返回模板 ID 和测点数。",
+    "question": "按三级部署节点计算有效测点的告警覆盖率（已绑定告警策略的测点数占该节点总测点数的百分比，0 到 100 数值并保留两位小数），只列出有测点的节点。返回节点 ID、节点名称、总测点数和告警覆盖率，按覆盖率降序、节点 ID 升序。",
     "required_joins": [
-      "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
+      "device_deployment.nav_node_id=system_deployment.node_id",
       "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
     ],
-    "ground_truth_sql": "SELECT t.device_tmpl_id, COUNT(*) FROM device_template t JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE t.is_deleted = 0 AND d.is_deleted = 0 AND p.is_deleted = 0 AND p.type = 'enum' GROUP BY t.device_tmpl_id"
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(*) AS total_points, ROUND(100.0 * COUNT(p.alarm_code) / COUNT(*), 2) AS coverage_pct FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 GROUP BY n.node_id, n.node_name ORDER BY coverage_pct DESC, n.node_id"
   },
   {
     "question_id": "Q15",
     "category": "multi_hop",
-    "question": "按有效设备模板统计其实例下的有效测点绑定了几种有效数值告警规则。只列出有绑定的模板，返回模板 ID 和不同规则名称的数量。",
+    "question": "统计每个三级部署节点下采集了多少种不同的工程计量单位（不含单位为空的测点），只列出有计量单位的节点。返回节点 ID、节点名称和不同单位数，按单位数降序、节点 ID 升序。",
     "required_joins": [
-      "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
-      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
-      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
     ],
-    "ground_truth_sql": "SELECT t.device_tmpl_id, COUNT(DISTINCT a.alarm_name) FROM device_template t JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE t.is_deleted = 0 AND d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 GROUP BY t.device_tmpl_id"
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(DISTINCT p.unit) AS unit_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND p.unit IS NOT NULL GROUP BY n.node_id, n.node_name ORDER BY unit_count DESC, n.node_id"
   },
   {
     "question_id": "Q16",
     "category": "multi_hop",
-    "question": "逐个有效三级部署节点统计其有效设备所用的有效设备模板一共定义了多少个不同的有效点位模板。只列出有点位模板的节点，返回节点 ID 和点位模板数。",
+    "question": "找出下属高频轮询（fast）有效测点不少于 500 个的三级部署节点。返回节点 ID、节点名称和 fast 测点数，按测点数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(*) AS fast_point_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND p.poll_frequency = 'fast' GROUP BY n.node_id, n.node_name HAVING COUNT(*) >= 500 ORDER BY fast_point_count DESC, n.node_id"
+  },
+  {
+    "question_id": "Q17",
+    "category": "multi_hop",
+    "question": "按二级部署区域汇总其下属有效测点总数，只列出有测点的二级区域。返回二级节点 ID、区域名称和测点总数，按测点总数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
+    ],
+    "ground_truth_sql": "SELECT l2.node_id, l2.node_name, COUNT(*) AS point_count FROM system_deployment l2 JOIN system_deployment l3 ON l3.parent_id = l2.node_id AND l3.is_deleted = 0 JOIN device_deployment d ON d.nav_node_id = l3.node_id AND d.is_deleted = 0 JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id AND p.is_deleted = 0 WHERE l2.is_deleted = 0 AND l2.node_level = 2 GROUP BY l2.node_id, l2.node_name ORDER BY point_count DESC, l2.node_id"
+  },
+  {
+    "question_id": "Q18",
+    "category": "multi_hop",
+    "question": "统计每个三级部署节点覆盖了多少种不同的设备类型，只列出有覆盖的节点。返回节点 ID、节点名称和设备类型数，按设备类型数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(DISTINCT t.device_type) AS device_type_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 GROUP BY n.node_id, n.node_name ORDER BY device_type_count DESC, n.node_id"
+  },
+  {
+    "question_id": "Q19",
+    "category": "multi_hop",
+    "question": "按一级部署区块统计其下属覆盖了多少种不同的设备类型。返回一级节点 ID、区块名称和设备类型数，按节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
+    ],
+    "ground_truth_sql": "SELECT l1.node_id, l1.node_name, COUNT(DISTINCT t.device_type) AS device_type_count FROM system_deployment l1 JOIN system_deployment l2 ON l2.parent_id = l1.node_id AND l2.is_deleted = 0 JOIN system_deployment l3 ON l3.parent_id = l2.node_id AND l3.is_deleted = 0 JOIN device_deployment d ON d.nav_node_id = l3.node_id AND d.is_deleted = 0 JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id AND t.is_deleted = 0 WHERE l1.is_deleted = 0 AND l1.node_level = 1 GROUP BY l1.node_id, l1.node_name ORDER BY l1.node_id"
+  },
+  {
+    "question_id": "Q20",
+    "category": "multi_hop",
+    "question": "按三级部署节点和设备类型统计有效设备实例数。返回节点 ID、节点名称、设备类型和设备实例数，按节点 ID 和设备类型升序，最多返回前 100 行。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, t.device_type, COUNT(*) AS device_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 GROUP BY n.node_id, n.node_name, t.device_type ORDER BY n.node_id, t.device_type LIMIT 100"
+  },
+  {
+    "question_id": "Q21",
+    "category": "multi_hop",
+    "question": "按三级部署节点和严重等级统计绑定了有效设备级通信枚举策略的去重设备数，排除正常态（严重等级为空）。返回节点 ID、节点名称、严重等级和设备数，按设备数降序、节点 ID 和严重等级升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "device_deployment.alarm_code=alarm_rule_enum.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, a.severity, COUNT(DISTINCT d.device_deploy_id) AS device_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN alarm_rule_enum a ON a.alarm_name = d.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND a.is_deleted = 0 AND a.severity IS NOT NULL GROUP BY n.node_id, n.node_name, a.severity ORDER BY device_count DESC, n.node_id, a.severity"
+  },
+  {
+    "question_id": "Q22",
+    "category": "multi_hop",
+    "question": "按设备制造商和严重等级统计绑定了有效设备级通信枚举策略的去重覆盖数，排除制造商为空或正常态记录。返回制造商、严重等级和覆盖数，按覆盖数降序、制造商和严重等级升序。",
+    "required_joins": [
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
+      "device_deployment.alarm_code=alarm_rule_enum.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT t.manufacturer, a.severity, COUNT(DISTINCT d.device_deploy_id) AS device_count FROM device_template t JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id JOIN alarm_rule_enum a ON a.alarm_name = d.alarm_code WHERE t.is_deleted = 0 AND t.manufacturer IS NOT NULL AND d.is_deleted = 0 AND a.is_deleted = 0 AND a.severity IS NOT NULL GROUP BY t.manufacturer, a.severity ORDER BY device_count DESC, t.manufacturer, a.severity"
+  },
+  {
+    "question_id": "Q23",
+    "category": "multi_hop",
+    "question": "逐个三级部署节点统计其有效设备所用的有效设备模板一共定义了多少个不同的有效点位模板，只列出有点位模板的节点。返回节点 ID、节点名称和点位模板数，按节点 ID 升序。",
     "required_joins": [
       "device_deployment.nav_node_id=system_deployment.node_id",
       "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
       "point_template.device_tmpl_id=device_template.device_tmpl_id"
     ],
-    "ground_truth_sql": "SELECT n.node_id, COUNT(DISTINCT p.point_tmpl_id) FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id JOIN point_template p ON p.device_tmpl_id = t.device_tmpl_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 AND p.is_deleted = 0 GROUP BY n.node_id"
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(DISTINCT pt.point_tmpl_id) AS point_template_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id JOIN point_template pt ON pt.device_tmpl_id = t.device_tmpl_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 AND pt.is_deleted = 0 GROUP BY n.node_id, n.node_name ORDER BY n.node_id"
   },
   {
-    "question_id": "Q17",
+    "question_id": "Q24",
     "category": "multi_hop",
-    "question": "按有效设备模板统计有多少个有效设备实例绑定了有效通信枚举策略。只列出有绑定的模板，返回模板 ID 和去重设备数。",
+    "question": "列出关联了带高高限阈值有效数值告警规则的有效部署设备明细。返回设备部署 ID、设备名称和所属系统名称，按设备部署 ID 升序，最多返回 20 条。",
     "required_joins": [
-      "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
-      "device_deployment.alarm_code=alarm_rule_enum.alarm_name"
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
     ],
-    "ground_truth_sql": "SELECT t.device_tmpl_id, COUNT(DISTINCT d.device_deploy_id) FROM device_template t JOIN device_deployment d ON d.device_tmpl_id = t.device_tmpl_id JOIN alarm_rule_enum a ON a.alarm_name = d.alarm_code WHERE t.is_deleted = 0 AND d.is_deleted = 0 AND a.is_deleted = 0 GROUP BY t.device_tmpl_id"
+    "ground_truth_sql": "SELECT DISTINCT d.device_deploy_id, d.device_deploy_name, d.system_name FROM device_deployment d JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.high_high_value, '') IS NOT NULL ORDER BY d.device_deploy_id LIMIT 20"
   },
   {
-    "question_id": "Q18",
+    "question_id": "Q25",
     "category": "multi_hop",
-    "question": "按点位模板统计绑定了有效数值告警规则的有效实例测点数。返回点位模板 ID 和去重测点数，取数量最多的 20 个，数量相同时按模板 ID 升序。",
+    "question": "列出关联了高限等级为 MAJOR（忽略大小写）的有效数值告警规则的部署设备明细。返回设备部署 ID、设备名称和所属系统名称，按设备部署 ID 升序，最多返回 20 条。",
+    "required_joins": [
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT DISTINCT d.device_deploy_id, d.device_deploy_name, d.system_name FROM device_deployment d JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND UPPER(a.high_severity) = 'MAJOR' ORDER BY d.device_deploy_id LIMIT 20"
+  },
+  {
+    "question_id": "Q26",
+    "category": "multi_hop",
+    "question": "找出关联了至少 10 种带低限阈值有效数值告警规则的有效部署设备。返回设备部署 ID、设备名称和数值告警规则数，按规则数降序、设备部署 ID 升序，最多返回 20 条。",
+    "required_joins": [
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT d.device_deploy_id, d.device_deploy_name, COUNT(DISTINCT a.alarm_name) AS rule_count FROM device_deployment d JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.low_value, '') IS NOT NULL GROUP BY d.device_deploy_id, d.device_deploy_name HAVING COUNT(DISTINCT a.alarm_name) >= 10 ORDER BY rule_count DESC, d.device_deploy_id LIMIT 20"
+  },
+  {
+    "question_id": "Q27",
+    "category": "multi_hop",
+    "question": "按有效点位模板统计绑定了带高限阈值有效数值告警规则的去重覆盖实例数，只列出有绑定的模板。返回点位模板 ID、点位模板名称和覆盖数，按覆盖数降序、点位模板 ID 升序，取前 20 个。",
     "required_joins": [
       "point_deployment.point_tmpl_id=point_template.point_tmpl_id",
       "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
     ],
-    "ground_truth_sql": "SELECT t.point_tmpl_id, COUNT(DISTINCT p.point_deploy_id) AS point_count FROM point_template t JOIN point_deployment p ON p.point_tmpl_id = t.point_tmpl_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE t.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 GROUP BY t.point_tmpl_id ORDER BY point_count DESC, t.point_tmpl_id LIMIT 20"
+    "ground_truth_sql": "SELECT pt.point_tmpl_id, pt.point_name, COUNT(DISTINCT p.point_deploy_id) AS point_count FROM point_template pt JOIN point_deployment p ON p.point_tmpl_id = pt.point_tmpl_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE pt.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.high_value, '') IS NOT NULL GROUP BY pt.point_tmpl_id, pt.point_name ORDER BY point_count DESC, pt.point_tmpl_id LIMIT 20"
+  },
+  {
+    "question_id": "Q28",
+    "category": "multi_hop",
+    "question": "列出实际关联了带高高限阈值有效数值告警规则的有效点位模板。返回点位模板 ID、点位模板名称和对应不同数值告警规则数，按规则数降序、点位模板 ID 升序。",
+    "required_joins": [
+      "point_deployment.point_tmpl_id=point_template.point_tmpl_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT pt.point_tmpl_id, pt.point_name, COUNT(DISTINCT a.alarm_name) AS rule_count FROM point_template pt JOIN point_deployment p ON p.point_tmpl_id = pt.point_tmpl_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE pt.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.high_high_value, '') IS NOT NULL GROUP BY pt.point_tmpl_id, pt.point_name ORDER BY rule_count DESC, pt.point_tmpl_id"
+  },
+  {
+    "question_id": "Q29",
+    "category": "multi_hop",
+    "question": "列出实际绑定了 Critical 级别有效枚举告警策略的点位模板。返回点位模板 ID、点位模板名称和涉及的不同枚举策略数，按策略数降序、点位模板 ID 升序，取前 20 个。",
+    "required_joins": [
+      "point_deployment.point_tmpl_id=point_template.point_tmpl_id",
+      "point_deployment.alarm_code=alarm_rule_enum.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT pt.point_tmpl_id, pt.point_name, COUNT(DISTINCT a.alarm_name) AS policy_count FROM point_template pt JOIN point_deployment p ON p.point_tmpl_id = pt.point_tmpl_id JOIN alarm_rule_enum a ON a.alarm_name = p.alarm_code WHERE pt.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND a.severity = 'Critical' GROUP BY pt.point_tmpl_id, pt.point_name ORDER BY policy_count DESC, pt.point_tmpl_id LIMIT 20"
+  },
+  {
+    "question_id": "Q30",
+    "category": "multi_hop",
+    "question": "统计每个三级部署节点下实际生效了多少种带低限阈值的有效数值告警规则，只列出存在生效规则的节点。返回节点 ID、节点名称和数值告警规则种数，按种数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(DISTINCT a.alarm_name) AS rule_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.low_value, '') IS NOT NULL GROUP BY n.node_id, n.node_name ORDER BY rule_count DESC, n.node_id"
+  },
+  {
+    "question_id": "Q31",
+    "category": "multi_hop",
+    "question": "按二级部署区域汇总其下属实际生效了多少种带高限阈值的有效数值告警规则，只列出存在生效规则的二级区域。返回二级节点 ID、区域名称和数值告警规则种数，按种数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT l2.node_id, l2.node_name, COUNT(DISTINCT a.alarm_name) AS rule_count FROM system_deployment l2 JOIN system_deployment l3 ON l3.parent_id = l2.node_id AND l3.is_deleted = 0 JOIN device_deployment d ON d.nav_node_id = l3.node_id AND d.is_deleted = 0 JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id AND p.is_deleted = 0 JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code AND a.is_deleted = 0 AND NULLIF(a.high_value, '') IS NOT NULL WHERE l2.is_deleted = 0 AND l2.node_level = 2 GROUP BY l2.node_id, l2.node_name ORDER BY rule_count DESC, l2.node_id"
+  },
+  {
+    "question_id": "Q32",
+    "category": "multi_hop",
+    "question": "找出没有任何带高高限阈值有效数值告警规则生效的有效三级部署节点。返回节点 ID 和节点名称，按节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name FROM system_deployment n LEFT JOIN device_deployment d ON d.nav_node_id = n.node_id AND d.is_deleted = 0 LEFT JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id AND p.is_deleted = 0 LEFT JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code AND a.is_deleted = 0 AND NULLIF(a.high_high_value, '') IS NOT NULL WHERE n.is_deleted = 0 AND n.node_level = 3 GROUP BY n.node_id, n.node_name HAVING COUNT(a.alarm_name) = 0 ORDER BY n.node_id"
+  },
+  {
+    "question_id": "Q33",
+    "category": "multi_hop",
+    "question": "按三级部署节点和数值告警的高限严重等级（忽略大小写）统计绑定了有效数值告警规则的去重测点数，排除未配置高限严重等级的规则。返回节点 ID、节点名称、大写严重等级和去重测点数，按节点 ID 和严重等级升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_numeric.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, UPPER(a.high_severity) AS severity, COUNT(DISTINCT p.point_deploy_id) AS point_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_numeric a ON a.alarm_name = p.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND NULLIF(a.high_severity, '') IS NOT NULL GROUP BY n.node_id, n.node_name, UPPER(a.high_severity) ORDER BY n.node_id, severity"
+  },
+  {
+    "question_id": "Q34",
+    "category": "multi_hop",
+    "question": "统计每个三级部署节点下绑定了 Critical 级别有效枚举告警策略的去重测点数，只列出存在此类测点的节点。返回节点 ID、节点名称和去重测点数，按测点数降序、节点 ID 升序。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id",
+      "point_deployment.alarm_code=alarm_rule_enum.alarm_name"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, COUNT(DISTINCT p.point_deploy_id) AS point_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id JOIN alarm_rule_enum a ON a.alarm_name = p.alarm_code WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND p.is_deleted = 0 AND a.is_deleted = 0 AND a.severity = 'Critical' GROUP BY n.node_id, n.node_name ORDER BY point_count DESC, n.node_id"
+  },
+  {
+    "question_id": "Q35",
+    "category": "multi_hop",
+    "question": "按三级部署节点和设备类型统计有效测点数量，只列出有测点的组合。返回节点 ID、节点名称、设备类型和测点数，按测点数降序、节点 ID 和设备类型升序，取前 50 条。",
+    "required_joins": [
+      "device_deployment.nav_node_id=system_deployment.node_id",
+      "device_deployment.device_tmpl_id=device_template.device_tmpl_id",
+      "point_deployment.device_deploy_id=device_deployment.device_deploy_id"
+    ],
+    "ground_truth_sql": "SELECT n.node_id, n.node_name, t.device_type, COUNT(*) AS point_count FROM system_deployment n JOIN device_deployment d ON d.nav_node_id = n.node_id JOIN device_template t ON t.device_tmpl_id = d.device_tmpl_id JOIN point_deployment p ON p.device_deploy_id = d.device_deploy_id WHERE n.is_deleted = 0 AND n.node_level = 3 AND d.is_deleted = 0 AND t.is_deleted = 0 AND p.is_deleted = 0 GROUP BY n.node_id, n.node_name, t.device_type ORDER BY point_count DESC, n.node_id, t.device_type LIMIT 50"
+  },
+  {
+    "question_id": "Q36",
+    "category": "multi_hop",
+    "question": "按有效设备模板统计相对所属有效点位模板修改或清空了告警策略绑定的有效测点数，只列出存在覆写的设备模板。返回设备模板 ID、设备模板名称和覆写测点数，按覆写测点数降序、设备模板 ID 升序。",
+    "required_joins": [
+      "point_template.device_tmpl_id=device_template.device_tmpl_id",
+      "point_deployment.point_tmpl_id=point_template.point_tmpl_id"
+    ],
+    "ground_truth_sql": "SELECT dt.device_tmpl_id, dt.device_tmpl_name, COUNT(*) AS override_count FROM device_template dt JOIN point_template pt ON pt.device_tmpl_id = dt.device_tmpl_id JOIN point_deployment p ON p.point_tmpl_id = pt.point_tmpl_id WHERE dt.is_deleted = 0 AND pt.is_deleted = 0 AND p.is_deleted = 0 AND COALESCE(p.alarm_code, '') <> COALESCE(pt.alarm_code, '') GROUP BY dt.device_tmpl_id, dt.device_tmpl_name ORDER BY override_count DESC, dt.device_tmpl_id"
   }
 ]

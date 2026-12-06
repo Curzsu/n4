@@ -14,11 +14,11 @@ java '-Dloader.main=com.n4monitor.poc.nl2sql.Nl2SqlPoc' -cp monitor-backend/targ
 
 - `n4-mysql-ontology.json` 是本体源文件的原样副本。
 - `join-edges-review.csv` 按本体 Relation 逐项记录依据。`candidate` 表示条件可由本体、映射和实时 Schema 核验，仍待人工确认。`pending_review` 表示字段或关联条件缺少依据，图中排除该边。`skipped` 表示同表关系、分类、派生或本体适用范围排除的连接。
-- `eval-dataset.json` 提供候选问题、Ground Truth SQL 与多跳判定需要的 `required_joins`。`validate` 逐题用 `JdbcTemplate` 在 MySQL 只读事务内执行标准 SQL，输出行数并校验题集中标注的 JOIN 与候选边一致。两条 Stage 1 命令均无需模型配置。
+- `eval-dataset.json` 提供 36 道业务回归评测题（`single` 4 题、`constraint` 4 题、`direct` 4 题、`multi_hop` 24 题）、Ground Truth SQL 与多跳判定需要的 `required_joins`，覆盖隐式桥接多跳、L1/L2 树形自连接、明细查询、告警覆盖率、模板告警覆写审计与反连接等场景。`validate` 逐题用 `JdbcTemplate` 在 MySQL 只读事务内执行标准 SQL，输出行数并校验题集中标注的 JOIN 与候选边一致。两条 Stage 1 命令均无需模型配置。
 
 以最高排名且有映射的 Term 的首个映射表为锚点。多个等长路径按 Relation ID 和连接条件的字典序选取。路径只用已确认字段存在的候选边。设备级 `alarm_code` 只连枚举通信规则。点位级 `alarm_code` 可分别连数值规则和枚举规则。枚举规则的一个 `alarm_name` 可对应多行状态。
 
-等长路径可能代表不同业务口径。例如 Q16 按设备模板统计所定义的点位模板，等长路径也可以走实例测点，后者会漏掉未实例化的模板。固定选路保留这个要实测的差异。
+等长路径可能代表不同业务口径。例如 Q23 按设备模板统计所定义的点位模板，等长路径也可以走实例测点，后者会漏掉未实例化的模板。固定选路保留这个要实测的差异。
 
 Baseline 的 Relation 两端都必须在召回结果中。种子表之外的物理表名会从提供给 Baseline 的文本中移除。显式提及其他物理表的 Relation 整条排除。
 
