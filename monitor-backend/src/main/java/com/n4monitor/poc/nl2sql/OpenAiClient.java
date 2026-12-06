@@ -121,11 +121,16 @@ final class OpenAiClient {
     }
 
     Answer generate(String system, String user) throws IOException, InterruptedException {
+        return generate(List.of(
+                Map.of("role", "system", "content", system),
+                Map.of("role", "user", "content", user)));
+    }
+
+    Answer generate(List<Map<String, String>> messages) throws IOException, InterruptedException {
         JsonNode response;
         try {
             response = post(chat, "/chat/completions", Map.of("model", chat.model(), "temperature", 0,
-                    "messages", List.of(Map.of("role", "system", "content", system),
-                            Map.of("role", "user", "content", user))));
+                    "messages", messages));
         } finally {
             nextChatStart = System.nanoTime() + chatIntervalNanos;
         }

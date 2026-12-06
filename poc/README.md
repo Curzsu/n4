@@ -34,7 +34,8 @@ java '-Dloader.main=com.n4monitor.poc.nl2sql.Nl2SqlPoc' -cp monitor-backend/targ
 
 省略 TopK 时读取 `NL2SQL_FINAL_TOP_K`，默认 3。缓存 `term-embeddings-cache.json` 按术语文档、Embedding 地址与模型校验。两路检索各取至多 `max(10 × topK, 50)` 个候选（术语总数小于该上限时全量参与融合），使用 `k=60` 的 RRF 融合后取 TopK。
 
-- 两组 SQL 生成后，与标准 SQL 在同一个 MySQL 只读快照中执行。每条查询限 10 秒和 200 行。达到上限的结果标为待复核，以免截断后的结果误判为相同。
+- 两组 SQL 生成后均走同一套校验与自修正闭环：先用 JSqlParser 做 AST 级校验（仅允许单条只读 `SELECT` / `WITH` 查询，强制核验 7 张核心表白名单、`n4_monitor` Schema 限制，拦截 `SLEEP`/`BENCHMARK`/`LOAD_FILE`/锁函数以及 `INTO`/`FOR UPDATE`/`FOR SHARE` 等危险子句），再在只读事务中执行 MySQL `EXPLAIN` 预检字段与语法。若 AST 校验或 `EXPLAIN` 失败，将精简报错回灌模型最多修正 2 轮；每次校验前对 SQL 做归一化（去注释与尾部分号、合并空白、保留字符串字面量大小写并小写化其余 token），若归一化后的 SQL 与之前已失败的 SQL 重复则立即熔断退出，不再重复请求数据库或消耗剩余重试次数。
+- 通过校验与 `EXPLAIN` 预检的两组 SQL，与标准 SQL 在同一个 MySQL 只读快照中执行。每条查询限 10 秒和 200 行。达到上限的结果标为待复核，以免截断后的结果误判为相同。
 - 结果按列位置比较，列别名忽略。对数值、日期和 NULL 标准化。Ground Truth 的外层有 `ORDER BY` 时按行序比对，否则比较包含重复行的无序多重集。
 - SQL 的多跳路径指标检查成功执行的单层查询是否在 `ON` 或 `WHERE` 中包含全部标注的显式等值条件。使用 `USING`、CTE 或子查询的等价写法标为待复核。执行结果正确率独立计算。
 - 桥接表补全率的分母是标准 JOIN 路径中检索未召回的中间表。两组耗时和 Token 统计包含各自的 Chat 调用。共享的检索和标准 SQL 执行耗时不计入组间比较。

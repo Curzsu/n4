@@ -173,4 +173,119 @@ class Nl2SqlPocTest {
                 WHERE d.nav_node_id = n.node_id OR 1 = 1
                 """)).isEmpty();
     }
+
+    @Test
+    void rejectsUnauthorizedTablesSchemasAndFunctionsViaAst() {
+        for (String sql : List.of(
+                "SELECT * FROM sys_user",
+                "SELECT node_id FROM system_deployment WHERE EXISTS (SELECT 1 FROM sys_permission)",
+                "SELECT * FROM information_schema.tables",
+                "SELECT SLEEP(5) FROM system_deployment",
+                "SELECT BENCHMARK(100000, 1) FROM system_deployment",
+                "SELECT node_id FROM system_deployment FOR UPDATE",
+                "SELECT FROM WHERE")) {
+            assertThatThrownBy(() -> ReadOnlySql.extractAndValidate(sql, DatabaseSchema.CORE_TABLES))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void allowsWhitelistedTablesCtesAndQualifiedCoreTables() {
+        String cteSql = """
+                WITH active_nodes AS (
+                    SELECT node_id FROM system_deployment WHERE is_deleted = 0
+                )
+                SELECT node_id FROM ACTIVE_NODES
+                """;
+        assertThat(ReadOnlySql.extractAndValidate(cteSql, DatabaseSchema.CORE_TABLES))
+                .contains("active_nodes");
+        assertThat(ReadOnlySql.extractAndValidate(
+                "SELECT n.node_id FROM `n4_monitor`.`system_deployment` n WHERE n.is_deleted = 0",
+                DatabaseSchema.CORE_TABLES))
+                .contains("system_deployment");
+    }
+
+    @Test
+    void normalizesSqlIgnoringFormattingCommentsAndKeywordCaseWhilePreservingStringLiterals() {
+        String first = "SELECT  n.node_id\nFROM system_deployment n -- inline note\nWHERE n.node_name = 'MVP_A1';";
+        String second = "select n.node_id from system_deployment n where n.node_name = 'MVP_A1'";
+        String differentLiteral = "select n.node_id from system_deployment n where n.node_name = 'mvp_a1'";
+
+        assertThat(ReadOnlySql.normalizeSql(first)).isEqualTo(ReadOnlySql.normalizeSql(second));
+        assertThat(ReadOnlySql.normalizeSql(first)).isNotEqualTo(ReadOnlySql.normalizeSql(differentLiteral));
+    }
+
+    @Test
+    void repairsSqlAfterExplainFailureWithMultiTurnErrorFeedback() throws Exception {
+        var capturedMessages = new java.util.ArrayList<List<java.util.Map<String, String>>>();
+        var responses = new java.util.ArrayDeque<>(List.of(
+                new OpenAiClient.Answer("SELECT t2.device_type FROM system_deployment t1 JOIN device_deployment t2 ON t2.nav_node_id = t1.node_id JOIN device_template t3 ON t3.device_tmpl_id = t2.device_tmpl_id", 100),
+                new OpenAiClient.Answer("SELECT t3.device_type FROM system_deployment t1 JOIN device_deployment t2 ON t2.nav_node_id = t1.node_id JOIN device_template t3 ON t3.device_tmpl_id = t2.device_tmpl_id", 120)));
+        var explainCalls = new java.util.concurrent.atomic.AtomicInteger();
+
+        var attempt = Nl2SqlPoc.generateValidated("list types", "{}", DatabaseSchema.CORE_TABLES, 2,
+                messages -> {
+                    capturedMessages.add(List.copyOf(messages));
+                    return responses.removeFirst();
+                },
+                sql -> {
+                    if (explainCalls.incrementAndGet() == 1) {
+                        throw new RuntimeException("Unknown column 't2.device_type' in 'field list'");
+                    }
+                });
+
+        assertThat(attempt.error()).isNull();
+        assertThat(attempt.sql()).contains("t3.device_type");
+        assertThat(attempt.repairs()).isEqualTo(1);
+        assertThat(attempt.circuitBroken()).isFalse();
+        assertThat(attempt.tokens()).isEqualTo(220);
+        assertThat(explainCalls.get()).isEqualTo(2);
+        assertThat(capturedMessages).hasSize(2);
+        assertThat(capturedMessages.get(1)).hasSize(4);
+        assertThat(capturedMessages.get(1).get(3).get("content")).contains("Unknown column 't2.device_type'");
+    }
+
+    @Test
+    void tripsCircuitBreakerImmediatelyWhenRepairRepeatsFailedNormalizedSql() throws Exception {
+        var responses = new java.util.ArrayDeque<>(List.of(
+                new OpenAiClient.Answer("SELECT t2.device_type FROM device_deployment t2", 80),
+                new OpenAiClient.Answer("select   t2.device_type\nfrom device_deployment t2;", 90),
+                new OpenAiClient.Answer("SELECT device_deploy_id FROM device_deployment", 100)));
+        var modelCalls = new java.util.concurrent.atomic.AtomicInteger();
+        var explainCalls = new java.util.concurrent.atomic.AtomicInteger();
+
+        var attempt = Nl2SqlPoc.generateValidated("list types", "{}", DatabaseSchema.CORE_TABLES, 2,
+                messages -> {
+                    modelCalls.incrementAndGet();
+                    return responses.removeFirst();
+                },
+                sql -> {
+                    explainCalls.incrementAndGet();
+                    throw new RuntimeException("Unknown column 't2.device_type' in 'field list'");
+                });
+
+        assertThat(attempt.error()).contains("Duplicate failed SQL");
+        assertThat(attempt.circuitBroken()).isTrue();
+        assertThat(attempt.repairs()).isEqualTo(1);
+        assertThat(modelCalls.get()).isEqualTo(2);
+        assertThat(explainCalls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void feedsAstWhitelistErrorBackToModelBeforeTouchingDatabase() throws Exception {
+        var responses = new java.util.ArrayDeque<>(List.of(
+                new OpenAiClient.Answer("SELECT * FROM sys_user", 50),
+                new OpenAiClient.Answer("SELECT node_id FROM system_deployment WHERE is_deleted = 0", 60)));
+        var explainCalls = new java.util.concurrent.atomic.AtomicInteger();
+
+        var attempt = Nl2SqlPoc.generateValidated("list nodes", "{}", DatabaseSchema.CORE_TABLES, 2,
+                messages -> responses.removeFirst(),
+                sql -> explainCalls.incrementAndGet());
+
+        assertThat(attempt.error()).isNull();
+        assertThat(attempt.sql()).contains("system_deployment");
+        assertThat(attempt.repairs()).isEqualTo(1);
+        assertThat(attempt.circuitBroken()).isFalse();
+        assertThat(explainCalls.get()).isEqualTo(1);
+    }
 }

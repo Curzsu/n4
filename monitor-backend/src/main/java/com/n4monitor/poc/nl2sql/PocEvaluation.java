@@ -21,7 +21,8 @@ final class PocEvaluation {
     private static final List<String> HEADERS = List.of("question_id", "question", "category", "retrieved_terms",
             "seed_tables", "baseline_tables", "graph_path", "graph_added_tables", "baseline_sql", "graph_sql",
             "baseline_correct", "graph_correct", "baseline_error", "graph_error", "baseline_latency_ms",
-            "graph_latency_ms", "baseline_tokens", "graph_tokens", "baseline_path_correct", "graph_path_correct",
+            "graph_latency_ms", "baseline_tokens", "graph_tokens", "baseline_repairs", "graph_repairs",
+            "baseline_circuit_broken", "graph_circuit_broken", "baseline_path_correct", "graph_path_correct",
             "missing_bridge_tables", "review_required");
     private static final String IDENTIFIER = "[a-z_][a-z_0-9]*";
     private static final String TABLES = String.join("|", new TreeSet<>(DatabaseSchema.CORE_TABLES));
@@ -47,6 +48,7 @@ final class PocEvaluation {
         int errors = 0;
         for (Question question : questions) {
             try {
+                sql.explain(question.groundTruthSql());
                 var rows = expected(question, sql);
                 System.out.printf("%s: %d rows%n", question.id(), rows.size());
             } catch (RuntimeException error) {
@@ -78,8 +80,8 @@ final class PocEvaluation {
             Nl2SqlPoc.Attempt graph;
             try {
                 prepared = Nl2SqlPoc.prepare(question.question(), topK, model, search, context);
-                var baselineSql = Nl2SqlPoc.generate(question.question(), prepared.baseline(), model);
-                var graphSql = Nl2SqlPoc.generate(question.question(), prepared.graph(), model);
+                var baselineSql = Nl2SqlPoc.generateValidated(question.question(), prepared.baseline(), model, sql);
+                var graphSql = Nl2SqlPoc.generateValidated(question.question(), prepared.graph(), model, sql);
                 var comparison = sql.snapshot(() -> new Comparison(expected(question, sql),
                         Nl2SqlPoc.execute(baselineSql, sql), Nl2SqlPoc.execute(graphSql, sql)));
                 expected = comparison.expected();
@@ -148,6 +150,8 @@ final class PocEvaluation {
         row.put(mode + "_error", error);
         row.put(mode + "_latency_ms", result.latencyMs());
         row.put(mode + "_tokens", result.tokens());
+        row.put(mode + "_repairs", result.repairs());
+        row.put(mode + "_circuit_broken", result.circuitBroken());
         row.put(mode + "_path_correct", pathCorrect);
         metrics.record(result, correct, pathCorrect);
         return correct;
@@ -163,7 +167,7 @@ final class PocEvaluation {
                 throw new IllegalArgumentException("Missing question text or duplicate ID: " + question.id());
             }
             Set<String> expectedJoins = keys(question.requiredJoins());
-            String gold = ReadOnlySql.extract(question.groundTruthSql());
+            String gold = ReadOnlySql.extractAndValidate(question.groundTruthSql(), DatabaseSchema.CORE_TABLES);
             if (!gold.toUpperCase(Locale.ROOT).startsWith("SELECT") || !known.containsAll(expectedJoins)
                     || !joinEvidence(gold).containsAll(expectedJoins)) {
                 throw new IllegalArgumentException("Invalid ground truth or graph join annotations: " + question.id());
@@ -275,6 +279,11 @@ final class PocEvaluation {
         private int tokenCases;
         private long latency;
         private long tokens;
+        private int repairTriggered;
+        private int repairRecoveredExecution;
+        private int repairRecoveredCorrect;
+        private int totalRepairs;
+        private int circuitBreakerTrips;
 
         void record(Nl2SqlPoc.Attempt attempt, boolean equivalent, Boolean pathCorrect) {
             count++;
@@ -292,6 +301,19 @@ final class PocEvaluation {
             if (attempt.tokens() != null) {
                 tokenCases++;
                 tokens += attempt.tokens();
+            }
+            if (attempt.repairs() > 0) {
+                repairTriggered++;
+                totalRepairs += attempt.repairs();
+                if (attempt.rows() != null) {
+                    repairRecoveredExecution++;
+                }
+                if (equivalent) {
+                    repairRecoveredCorrect++;
+                }
+            }
+            if (attempt.circuitBroken()) {
+                circuitBreakerTrips++;
             }
         }
 
@@ -314,6 +336,11 @@ final class PocEvaluation {
             values.put("timed_cases", timed);
             values.put("total_chat_tokens", tokenCases == 0 ? null : tokens);
             values.put("token_reported_cases", tokenCases);
+            values.put("repair_triggered_cases", repairTriggered);
+            values.put("repair_recovered_execution_cases", repairRecoveredExecution);
+            values.put("repair_recovered_correct_cases", repairRecoveredCorrect);
+            values.put("total_repairs", totalRepairs);
+            values.put("circuit_breaker_trips", circuitBreakerTrips);
             return values;
         }
 
